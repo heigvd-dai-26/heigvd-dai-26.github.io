@@ -1,0 +1,138 @@
+---
+title: "SSH and SCP"
+subtitle: "DAI · Chapter 10"
+---
+
+## Objectives
+
+- Explain how a key pair is used to encrypt and to sign.
+- Obtain a virtual machine (a server).
+- Install and configure the virtual machine.
+- Use the SSH protocol to connect to a remote server.
+- Use SCP to transfer files from and to a remote server.
+
+# A quick reminder about security
+
+## A quick reminder about security
+
+:::: {.columns}
+::: {.column width="50%"}
+- A secure protocol ensures the confidentiality and the integrity of the data
+  exchanged.
+- Most secure protocols rely on cryptography.
+- Cryptography is based on algorithms and keys.
+:::
+::: {.column width="50%"}
+![](../chapters/images/10-ssh-and-scp/public-private-keys.svg){.nostretch height="510"}
+:::
+::::
+
+# SSH
+
+## SSH
+
+- SSH means *"Secure Shell"*.
+- Uses TCP, on port 22 by default.
+- A protocol to connect to a remote server.
+- Can be used to execute commands on a remote server.
+- The standard way to connect to a remote server.
+- Described in RFC 4250 to RFC 4254.
+
+## An SSH connection
+
+::::::: {.columns}
+::: {.column width="45%"}
+::::: {style="font-size: 0.8em"}
+- A **key exchange** gives session keys that encrypt the connection.
+- The server proves its identity with its **host key**.
+- The client proves its identity with a **signature** made with its private
+  key.
+- The public key of the user is already on the server, in
+  `~/.ssh/authorized_keys`.
+:::::
+:::
+::: {.column width="55%"}
+![](../chapters/images/10-ssh-and-scp/ssh-connection.svg){.nostretch height="520"}
+:::
+:::::::
+
+## SSH key algorithms
+
+The most common key algorithms are:
+
+- RSA.
+- ECDSA.
+- Ed25519.
+
+Ed25519 is the recommended algorithm.
+
+## SSH key fingerprint
+
+- Hash of a public key.
+- Used to verify the identity of a public key.
+- Can help detect man-in-the-middle attacks.
+- Known hosts are stored in the `~/.ssh/known_hosts` file.
+
+::: {style="font-size: 0.8em"}
+```{.text}
+256 SHA256:wl8lerJm0c5u4yXHFY7KaSGXELljNBU4EPGak1vsLrc noether@laptop (ED25519)
+```
+:::
+
+## SSH key generation
+
+- Use the `ssh-keygen` command.
+- Ed25519 by default; the `-t` option chooses another key algorithm.
+- Generate a private key and a public key.
+- Can be done with or without a passphrase.
+
+::: {style="font-size: 0.7em"}
+```{.text}
+$ ssh-keygen -C "noether@laptop"
+Generating public/private ed25519 key pair.
+Enter file in which to save the key (/home/noether/.ssh/id_ed25519):
+Created directory '/home/noether/.ssh'.
+Enter passphrase (empty for no passphrase):
+Enter same passphrase again:
+Your identification has been saved in /home/noether/.ssh/id_ed25519
+Your public key has been saved in /home/noether/.ssh/id_ed25519.pub
+The key fingerprint is:
+SHA256:wl8lerJm0c5u4yXHFY7KaSGXELljNBU4EPGak1vsLrc noether@laptop
+```
+:::
+
+# SCP
+
+## SCP
+
+- SCP means *"Secure Copy"*.
+- Uses TCP on port 22, through an SSH connection.
+- Transfers files from and to a remote server.
+- Can be used to transfer files between two remote servers as well.
+
+```{.bash}
+scp local.txt <username>@<vm address>:~/local.txt
+```
+
+# Questions?
+
+# Practical content
+
+## What will you do?
+
+- Obtain a virtual machine (a server).
+- Install and configure the virtual machine (SSH, Docker and Docker Compose).
+- Transfer files from and to the virtual machine with SCP.
+
+## Credits
+
+::: {style="font-size: 0.7em"}
+- O. Tischhauser, with the help of
+  [Claude](https://claude.com) (Anthropic).
+- Based on the
+  [HEIG-VD DAI course](https://github.com/heig-vd-dai-course/heig-vd-dai-course)
+  by L. Delafontaine and H. Louis, licensed
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as is
+  this deck, itself based on the original course by O. Liechti and
+  J. Ehrensberger.
+:::

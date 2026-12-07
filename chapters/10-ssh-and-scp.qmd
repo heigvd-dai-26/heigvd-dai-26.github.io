@@ -1,0 +1,515 @@
+---
+title: "SSH & SCP"
+subtitle: "Chapter 10"
+---
+
+Slides: [SSH and SCP](../slides/10-ssh-and-scp.qmd)
+
+## Objectives
+
+In this chapter, you get a refresher on security and learn how to use the Secure
+Shell (SSH) protocol to connect to a remote machine. You also learn how to
+transfer files from and to a remote machine with Secure Copy (SCP).
+
+For this, you obtain a virtual machine and configure it. You then connect to the
+virtual machine with SSH and copy files from and to it with SCP.
+
+By the end of this chapter, you should be able to:
+
+- Explain how a key pair is used to encrypt and to sign.
+- Obtain a virtual machine (a server).
+- Install and configure the virtual machine.
+- Use the SSH protocol to connect to a remote server.
+- Use SCP to transfer files from and to a remote server.
+
+## A quick reminder about security
+
+A secure protocol means that the data sent between the client and the server is
+encrypted, ensuring the confidentiality and the integrity of the data.
+
+Most secure protocols rely on cryptography to encrypt the data. The data is
+encrypted with an encryption key. Without the key, it is not possible to read the
+data.
+
+Most secure protocols also rely on a **key pair** (SSH, GPG, etc.). The key pair
+is composed of a public key and a private key.
+
+The public key can be shared with anyone. The private key must be kept secret.
+
+If Alice wants to send a message to Bob, Alice encrypts the message with Bob's
+public key. Bob decrypts the message with his private key.
+
+If Bob wants to send a message to Alice, Bob encrypts the message with Alice's
+public key. Alice decrypts the message with her private key.
+
+Bob can also digitally **sign** his messages. He computes a signature from the
+message and his private key, and sends it with the message. The recipients use
+Bob's public key to verify the signature: a valid signature proves that the
+holder of Bob's private key signed this message.
+
+The following diagram illustrates the communication between Alice and Bob:
+
+![The public and private keys communication mechanism](images/10-ssh-and-scp/public-private-keys.svg)
+
+SSH uses the signature to authenticate the client. The server knows the public
+key of the client. The client signs a piece of data of the connection with its
+private key, and the server verifies the signature with the public key.
+
+If the signature is valid, it means that the client has the private key. The
+client is authenticated.
+
+The private key is a file that must be kept secret. If someone has access to the
+private key, this person can impersonate the client.
+
+## SSH
+
+SSH is a protocol that allows you to connect to a remote machine. It is a
+replacement for the Telnet protocol, an old and insecure protocol.
+
+SSH ensures the confidentiality and the integrity of the data exchanged between
+the client and the server. At the start of a connection, the client and the
+server run a **key exchange**: they agree on session keys that only the two of
+them know, and everything that follows is encrypted with these keys.
+
+The SSH protocol is described in many RFCs:
+
+- [RFC 4250](https://datatracker.ietf.org/doc/html/rfc4250).
+- [RFC 4251](https://datatracker.ietf.org/doc/html/rfc4251).
+- [RFC 4252](https://datatracker.ietf.org/doc/html/rfc4252).
+- [RFC 4253](https://datatracker.ietf.org/doc/html/rfc4253).
+- [RFC 4254](https://datatracker.ietf.org/doc/html/rfc4254).
+
+The SSH protocol uses the TCP protocol, on port 22 by default. It uses key pairs to
+authenticate the client. It is also possible to use a password to authenticate
+the client but it is not recommended because it is less secure: a password can be
+guessed, and the server receives it at each connection (encrypted on the network,
+but readable by the server).
+
+The SSH protocol is used to connect to a remote machine. It is also used to copy
+files from and to a remote machine with SCP.
+
+SSH is also the name of the software that implements the SSH protocol.
+[OpenSSH](https://www.openssh.com), the most common implementation, provides the
+`ssh` command. It is available on most operating systems and is considered a
+standard.
+
+The following diagram illustrates an SSH connection. The public key of the user
+must already be on the server, in the `~/.ssh/authorized_keys` file of the
+account the user connects to.
+
+![An SSH connection, with a key pair to authenticate the client](images/10-ssh-and-scp/ssh-connection.svg)
+
+### SSH key algorithms
+
+SSH supports different key algorithms. The most common are:
+
+- RSA.
+- ECDSA.
+- Ed25519.
+
+Ed25519 is the recommended algorithm, and the one `ssh-keygen` chooses by
+default. It is the algorithm of the key you generated in
+[chapter 02](02-git-github.qmd#sec-ex2).
+
+### SSH key fingerprint
+
+The SSH key fingerprint is a hash of the public key. It is used to identify the
+public key.
+
+The fingerprint is displayed when the key is generated. The fingerprint of the
+server's key is also displayed the first time you connect to a remote machine.
+
+The server has its own key pair, the **host key**. Once you accept the host key
+of a server, the SSH client stores it in the `~/.ssh/known_hosts` file, with the
+name or the address of the server. At each connection, the client verifies that
+the key presented by the server is the same as the one stored in this file, and
+that the server holds the matching private key.
+
+This can help detect man-in-the-middle attacks.
+
+::: {.callout-tip}
+A man-in-the-middle attack is an attack where an attacker intercepts the
+communication between two parties and can read, modify, or inject messages.
+:::
+
+### SSH key generation
+
+The SSH key generation is done with the `ssh-keygen` command.
+
+The `ssh-keygen` command generates a key pair composed of a public key and a
+private key.
+
+By default, the key pair is generated in the `~/.ssh` directory. The private key
+is stored in the `~/.ssh/<key>` file and the public key is stored in the
+`~/.ssh/<key>.pub` file.
+
+```{.text}
+$ ssh-keygen -C "noether@laptop"
+Generating public/private ed25519 key pair.
+Enter file in which to save the key (/home/noether/.ssh/id_ed25519):
+Created directory '/home/noether/.ssh'.
+Enter passphrase (empty for no passphrase):
+Enter same passphrase again:
+Your identification has been saved in /home/noether/.ssh/id_ed25519
+Your public key has been saved in /home/noether/.ssh/id_ed25519.pub
+The key fingerprint is:
+SHA256:wl8lerJm0c5u4yXHFY7KaSGXELljNBU4EPGak1vsLrc noether@laptop
+The key's randomart image is:
++--[ED25519 256]--+
+|      ++.+o.     |
+|       .*.       |
+|       .o+. . .  |
+|     . =++ + o . |
+|      B.S.B . o  |
+|       B % = .   |
+|      . * O +    |
+|      .+.oo+     |
+|       oE+o.     |
++----[SHA256]-----+
+```
+
+The private key must be kept secret. The public key can be shared with anyone.
+
+A passphrase can be used to protect the private key. The passphrase is used to
+encrypt the private key. The passphrase must be entered every time the private
+key is used, unless an SSH agent keeps the key unlocked
+([chapter 02](02-git-github.qmd#sec-ex2)).
+
+### Resources
+
+- [Introduction to SSH](https://www.baeldung.com/cs/ssh-intro)
+
+## SCP
+
+SCP allows you to copy files from and to a remote machine. It is a secure
+replacement for the FTP protocol.
+
+SCP relies on the SSH protocol: the `scp` command opens an SSH connection, so it
+uses the same port, the same keys and the same authentication as `ssh`.
+
+SCP is an illustration of the client/server architecture using the SSH protocol.
+
+### Alternatives
+
+Alternatives are here for general knowledge.
+
+- [rsync](https://rsync.samba.org)
+- [SFTP](https://en.wikipedia.org/wiki/SSH_File_Transfer_Protocol) (the `sftp`
+  command; recent versions of `scp` use this protocol underneath)
+
+## Practical content
+
+### Check the SSH client
+
+The SSH client is available on most operating systems, and SCP comes with it.
+
+You already have it on your machine, as you used it in
+[chapter 02](02-git-github.qmd).
+
+Open a terminal and type `ssh -V`.
+
+The output should be similar to this:
+
+```{.text}
+OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024
+```
+
+### Obtain a virtual machine
+
+In this section, you obtain a virtual machine.
+
+In this course, the school provides the virtual machines: one per practical
+work group. Your group receives the following information by email:
+
+- The **internal address** of the virtual machine.
+- The **external address** of the virtual machine.
+- A username and a password.
+
+The virtual machine runs Ubuntu Server 24.04 LTS. Its SSH port (22) can be
+reached on the internal address, through the VPN of the school. Its HTTP (80) and
+HTTPS (443) ports can be reached on the external address, from anywhere on the
+internet.
+
+Connect to the VPN of the school before you continue. In the commands of this
+chapter, replace `<username>` with the username you received and `<vm address>`
+with the internal address of your virtual machine.
+
+### Access and configure the virtual machine
+
+In this section, you access the virtual machine with SSH and configure it.
+
+#### Access the virtual machine with SSH
+
+Using the internal address of the virtual machine, you can connect to the
+virtual machine with SSH with the following command:
+
+```{.bash}
+# Connect to the virtual machine with SSH
+ssh <username>@<vm address>
+```
+
+The first time you connect to the virtual machine, you are asked to confirm the
+fingerprint of the public key of the virtual machine.
+
+The output should be similar to the following:
+
+```{.text}
+The authenticity of host '10.190.132.118 (10.190.132.118)' can't be established.
+ED25519 key fingerprint is SHA256:rOG7O3SCkR6so2pl7iw9lOTRvz+PDufyj6YHR65vhG0.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])?
+```
+
+This is a security feature to avoid man-in-the-middle attacks.
+
+As it is very unlikely that someone is trying to impersonate the virtual machine
+at this exact moment, you can type `yes` and press the `Enter` key. Then enter
+the password you received.
+
+If someone tries to impersonate the virtual machine in the future (= a future
+SSH login), you will not be able to connect to the virtual machine and you will
+see an error message warning you that the fingerprint has changed.
+
+::: {.callout-tip collapse="true"}
+## Go further: validate the fingerprint
+
+To validate the fingerprint, you have to compare it with the one stored on the
+server. The keys are stored in the `/etc/ssh` directory. Once connected, on the
+virtual machine, you can use the following command to display the fingerprints
+of the keys:
+
+```{.bash}
+# Display the fingerprints of the keys
+find /etc/ssh -name '*.pub' -exec ssh-keygen -l -f {} \;
+```
+:::
+
+#### Add your public key to the virtual machine
+
+You are now connected with a password. To connect with your key pair, your
+public key must be in the `~/.ssh/authorized_keys` file of the user on the
+virtual machine.
+
+Close the connection to the virtual machine (`exit`). On the local machine, the
+[`ssh-copy-id`](https://man7.org/linux/man-pages/man1/ssh-copy-id.1.html)
+command adds your public key to this file:
+
+```{.bash}
+# Add your public key to the authorized_keys file of the virtual machine
+ssh-copy-id <username>@<vm address>
+```
+
+The command asks for the password of the virtual machine one last time (after
+the passphrase of your key, if it has one). The output should be similar to the
+following:
+
+```{.text}
+Number of key(s) added:        1
+```
+
+Connect to the virtual machine again. It does not ask for the password of the
+virtual machine anymore: you are authenticated with your key pair.
+
+Each member of the group runs this command, so that everyone can connect to the
+virtual machine with their own key pair.
+
+#### Update and secure the virtual machine
+
+Once connected to the virtual machine, you can update the packages with the
+following commands:
+
+```{.bash}
+# Update the available packages
+sudo apt update
+
+# Upgrade the packages
+sudo apt upgrade
+```
+
+You can then reboot the virtual machine with the following command to apply all
+the updates:
+
+```{.bash}
+# Reboot the virtual machine
+sudo reboot
+```
+
+The connection is closed. The virtual machine is back after less than a minute.
+
+::: {.callout-warning}
+Never stop the virtual machine (`sudo poweroff`, `sudo shutdown`). You cannot
+start it again yourself, and neither can the teaching staff.
+:::
+
+A firewall runs on the virtual machine and only allows the SSH port (22). Allow
+the HTTP (80) and HTTPS (443) ports as well, you will need them for the rest of
+the teaching unit:
+
+```{.bash}
+# Allow the HTTP and HTTPS ports
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+
+# Display the rules of the firewall
+sudo ufw status
+```
+
+The output should be similar to the following:
+
+```{.text}
+Status: active
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW       Anywhere
+80/tcp                     ALLOW       Anywhere
+443/tcp                    ALLOW       Anywhere
+22/tcp (v6)                ALLOW       Anywhere (v6)
+80/tcp (v6)                ALLOW       Anywhere (v6)
+443/tcp (v6)               ALLOW       Anywhere (v6)
+```
+
+Securing a Linux server is a vast topic. You can check the following resource
+for more information:
+<https://github.com/imthenachoman/How-To-Secure-A-Linux-Server>.
+
+As of this course, you have followed the following steps to secure the virtual
+machine:
+
+- You connect to the virtual machine with a key pair instead of typing the
+  password (the password still works on this server).
+- The firewall allows the SSH (22), HTTP (80) and HTTPS (443) ports. This is a
+  good practice to avoid unnecessary ports being open.
+- You have updated the packages on the virtual machine. This is a good practice
+  to avoid security vulnerabilities.
+
+#### Install and configure Docker and Docker Compose
+
+Install and configure Docker and Docker Compose on the virtual machine as seen
+in [chapter 05](05-docker.qmd#install-docker) (the **Linux** instructions, for
+Ubuntu). You will need Docker and Docker
+Compose for the rest of the teaching unit.
+
+You now have an up-to-date and configured virtual machine to use for the rest of
+the teaching unit.
+
+### Copy files with SCP
+
+In this section, you learn how to copy files from and to a remote machine with
+SCP.
+
+Copying files with SCP is similar to copying files with the `cp` command:
+
+```{.text}
+scp [username@source:]/path/from/the/source [username@destination:]/path/to/the/destination
+```
+
+#### Create a file on the local machine
+
+On the local machine, create a new file called `local.txt`:
+
+```{.bash}
+# Create a file on the local machine
+echo "This file is on the local machine" > local.txt
+```
+
+#### Create a file on the remote machine
+
+On the remote machine, create a new file called `remote.txt`:
+
+```{.bash}
+# Create a file on the remote machine
+echo "This file is on the remote machine" > remote.txt
+```
+
+You now have a `remote.txt` file in the home directory of the user on the remote
+machine.
+
+#### Copy the file from the local machine to the remote machine
+
+On the local machine, run the following command, replacing `<username>` and
+`<vm address>` with the username and the address of your virtual machine:
+
+```{.bash}
+# Copy the file from the local machine to the remote machine
+scp local.txt <username>@<vm address>:~/local.txt
+```
+
+The first `local.txt` is the file to copy from the local machine. The second
+`~/local.txt` is where the file is copied on the remote machine: the home
+directory of the user.
+
+The output should be similar to the following:
+
+```{.text}
+local.txt                                     100%   34    30.2KB/s   00:00
+```
+
+On the remote machine, display the content of the file:
+
+```{.bash}
+# Display the content of the local.txt file
+cat local.txt
+```
+
+#### Copy a file from the remote machine to the local machine
+
+To copy a file from the remote machine to the local machine, use the same command
+with the source and the destination inverted. Run it on the local machine:
+
+```{.bash}
+# Copy the file from the remote machine to the local machine
+scp <username>@<vm address>:~/remote.txt remote.txt
+```
+
+The `remote.txt` file is now in the current directory of the local machine:
+
+```{.bash}
+# Display the content of the remote.txt file
+cat remote.txt
+```
+
+### The teaching staff's public key
+
+The public key of the teaching staff is already in the `~/.ssh/authorized_keys`
+file of the virtual machine. It allows the teaching staff to connect to the
+virtual machine with SSH, to help you if needed and to grade your work.
+
+On the virtual machine, display the file:
+
+```{.bash}
+# Display the authorized public keys
+cat ~/.ssh/authorized_keys
+```
+
+It contains one line per public key: the one of the teaching staff, ending with
+`heigvd-dai-teaching-staff`, and the ones of the members of your group. Keep the
+line of the teaching staff.
+
+As mentioned before, the public key can be shared with anyone. The private key
+must be kept secret.
+
+If you ever need to revoke a public key, you can remove it from the
+`~/.ssh/authorized_keys` file with the help of an editor such as Vi/Vim or Nano
+(on this server, the shared password still gives access).
+
+## Test your knowledge
+
+At this point, you should be able to answer the following questions:
+
+- What is SSH?
+- How does SSH work?
+- How to copy files from and to a remote machine with SCP?
+- Why is it not recommended to use a password to connect to a remote machine?
+- What is the difference between the private key and the public key?
+
+## Sources
+
+- O. Tischhauser, with the help of
+  [Claude](https://claude.com) (Anthropic).
+- Based on the
+  [HEIG-VD DAI course](https://github.com/heig-vd-dai-course/heig-vd-dai-course)
+  by L. Delafontaine and H. Louis, licensed
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
+  itself based on the original course by O. Liechti and
+  J. Ehrensberger.

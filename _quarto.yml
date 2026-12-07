@@ -33,6 +33,10 @@ website:
             text: "08 · TCP & UDP programming"
           - href: chapters/09-network-concurrency.qmd
             text: "09 · Network concurrency"
+          - href: chapters/10-ssh-and-scp.qmd
+            text: "10 · SSH & SCP"
+          - href: chapters/11-http-and-curl.qmd
+            text: "11 · HTTP & curl"
       - section: "Practical work"
         contents:
           - href: practical-work/pw1.qmd

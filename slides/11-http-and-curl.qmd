@@ -1,0 +1,514 @@
+---
+title: "HTTP and curl"
+subtitle: "DAI · Chapter 11"
+---
+
+## Objectives
+
+- Apply the basic concepts of HTTP.
+- Apply the basic concepts of APIs.
+- Use curl to test APIs.
+- Design, document and develop a simple API.
+- Interact with a simple CRUD API.
+
+## Scope
+
+- **This is not a course on web development.**
+- Many, many things are not covered.
+- Focus on HTTP version 1.1.
+- [Javalin](https://javalin.io/) is used to experiment with HTTP.
+- You will see larger frameworks like [Quarkus](https://quarkus.io/) or
+  [Spring Boot](https://spring.io/projects/spring-boot) in future teaching units.
+
+# Prepare and setup your environment
+
+## curl
+
+- An open source command-line tool.
+- Used to transfer data using various protocols:
+  - HTTP/HTTPS.
+  - FTP.
+  - etc.
+- Used to test APIs.
+
+## Javalin
+
+- A lightweight web framework for Java and Kotlin.
+- Easy to learn and use: perfect for learning purposes.
+- Stays close to HTTP, with fewer features than Quarkus or Spring Boot.
+
+## Javalin: a first server
+
+```{.java}
+Javalin app =
+    Javalin.create(
+        config -> {
+          config.routes.get("/", ctx -> ctx.result("Hello, world!"));
+        });
+
+app.start(8080);
+```
+
+::: {style="font-size: 0.85em"}
+- `Javalin.create` creates the server; the block configures it.
+- `config.routes.get(path, handler)` adds a route for the `GET` method. Same for
+  `post`, `put`, `patch` and `delete`.
+- `ctx` is the context: the request to read and the response to write.
+- `app.start(8080)` starts the server on port 8080.
+:::
+
+# HTTP
+
+## HTTP (1/2)
+
+- HTTP stands for HyperText Transfer Protocol.
+- Initiated by Tim Berners-Lee at CERN in 1989.
+- First used in 1990 to transfer HyperText Markup Language (HTML) documents.
+- Built on top of:
+  - TCP (HTTP/1.0, HTTP/1.1 and HTTP/2).
+  - UDP/QUIC (HTTP/3).
+- Uses ports **80** (HTTP) or **443** (HTTPS).
+
+## HTTP (2/2)
+
+- An application protocol with many features.
+- Used to transfer data between a client (a **user agent**) and a server.
+- A client can be a web browser, a mobile application, a command-line tool, a
+  household appliance, etc.
+- The client requests a **resource** from the server.
+
+## HTTP versions
+
+:::: {.columns}
+::: {.column width="45%"}
+Multiple versions exist:
+
+- HTTP/1.0 (1996).
+- HTTP/1.1 (1997).
+- HTTP/2 (2015).
+- HTTP/3 (2022).
+
+Each version improves performance. Methods, status codes and headers stay the
+same.
+:::
+::: {.column width="55%"}
+![](../chapters/images/11-http-and-curl/http-protocol-stacks.svg){.nostretch width="100%" fig-alt="The protocol stacks of HTTP/1.1, HTTP/2 and HTTP/3"}
+:::
+::::
+
+## HTTP resources
+
+- A resource is identified by a Uniform Resource Locator (URL).
+- A resource can be a file, a document, a video, etc.
+- An **endpoint** or a **route** is a resource plus a method.
+
+```{.text}
+https://gaps.heig-vd.ch/consultation/fiches/uv/uv.php?id=6573
+```
+
+::: {style="font-size: 0.85em"}
+- Protocol: `http://` or `https://`.
+- Host: `gaps.heig-vd.ch`.
+- Port: `:80` or `:443` (optional).
+- Path: `/consultation/fiches/uv/uv.php`.
+- Query parameters: `?id=6573`.
+:::
+
+## URL encoding
+
+- URLs can only contain a limited set of characters.
+- Some characters are reserved for special purposes.
+- Some characters must be encoded (space → `%20`).
+- For example, `Hello world` becomes `Hello%20world`.
+
+## HTTP request methods
+
+- `GET`: get a resource.
+- `POST`: create a resource.
+- `PATCH`: partially update a resource.
+- `PUT`: replace a resource.
+- `DELETE`: delete a resource.
+
+A browser uses the `GET` method by default.
+
+```{.bash}
+curl -X POST http://localhost:8080
+```
+
+## HTTP request and response format (1/4)
+
+- To request a resource, a client sends an HTTP request to a server.
+- The server processes the request and sends back an HTTP response.
+
+HTTP is based on a **request-response** model.
+
+## HTTP request and response format (2/4)
+
+The HTTP request and response are composed of:
+
+- A **start line** with:
+  - For a request: the **method**, the **path** and the **version**.
+  - For a response: the **version** and the **status code**.
+- **Headers** with metadata.
+- An **empty line**.
+- An optional **body** with data.
+
+## HTTP request and response format (3/4)
+
+Structure of an HTTP request:
+
+```{.text}
+<HTTP method> <path> HTTP/<HTTP version>
+<HTTP headers>
+<Empty line>
+<HTTP body (optional)>
+```
+
+```{.text}
+GET / HTTP/1.1
+Host: gaps.heig-vd.ch
+User-Agent: curl/8.7.1
+Accept: */*
+
+```
+
+## HTTP request and response format (4/4)
+
+Structure of an HTTP response:
+
+```{.text}
+HTTP/<HTTP version> <HTTP status code> <HTTP status message>
+<HTTP headers>
+<Empty line>
+<HTTP body (optional)>
+```
+
+```{.text}
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=ISO-8859-1
+Content-Length: 6111
+
+<!DOCTYPE HTML ...
+```
+
+## HTTP response status codes
+
+Grouped by categories:
+
+- `1xx`: informational.
+- `2xx`: success (`200` OK, `201` Created, `204` No Content).
+- `3xx`: redirection (`301` Moved Permanently, `302` Found).
+- `4xx`: client error (`400` Bad Request, `401` Unauthorized, `404` Not Found).
+- `5xx`: server error (`500` Internal Server Error).
+
+## HTTP path parameters, query parameters and body
+
+These elements are used to pass data to the server.
+
+- Path parameters and query parameters are part of the URL.
+- The body comes after the headers of the HTTP request or response.
+
+## HTTP path parameters
+
+An example of a path parameter is the following:
+
+```{.text}
+/users/{user-id}
+```
+
+The `{user-id}` part is a path parameter.
+
+With a value: `/users/123`, where `123` is the user ID.
+
+## HTTP query parameters
+
+An example of query parameters is the following:
+
+```{.text}
+/users?firstName=Emmy&lastName=Noether
+```
+
+- The `?` character separates the path from the query parameters.
+- The `&` character separates the query parameters.
+- Each query parameter is composed of a key and a value.
+
+## HTTP body
+
+An example of an HTTP body, in a response:
+
+```{.text}
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=ISO-8859-1
+Content-Length: 6111
+
+<!DOCTYPE HTML [...]>
+<html>
+
+[...]
+
+</html>
+```
+
+## Javalin: reading the request
+
+Each part of the HTTP request has a method on `ctx`:
+
+```{.java}
+ctx.pathParam("id")          // /users/{id}
+ctx.queryParam("firstName")  // /users?firstName=Emmy
+ctx.body()                   // the body, as a String
+ctx.header("Accept")         // a request header
+ctx.cookie("user")           // a cookie
+```
+
+- The name of a path parameter is the one between braces in the route.
+- `queryParam`, `header` and `cookie` return `null` when the element is absent.
+
+## Javalin: writing the response
+
+```{.java}
+ctx.result("Hello, world!");     // body, as text
+ctx.json(user);                  // body, a Java object converted to JSON
+ctx.status(HttpStatus.CREATED);  // status code (200 by default)
+ctx.contentType("text/html");    // Content-Type header
+ctx.cookie("user", "1");         // Set-Cookie header
+
+throw new NotFoundResponse();    // stops the handler, answers 404
+```
+
+One exception for each error: `BadRequestResponse`, `UnauthorizedResponse`,
+`NotFoundResponse`, `ConflictResponse`.
+
+## HTTP headers
+
+HTTP headers are used to pass metadata to and from the server.
+
+- `Accept`: the media types accepted by the client.
+- `Content-Type`: the media type of the body.
+- `Content-Length`: the length of the body.
+- `User-Agent`: the user agent of the client.
+- `Host`: the host of the server.
+- `Set-Cookie`: a cookie set by the server.
+
+## HTTP content negotiation
+
+The `Accept` header is used to negotiate the content type between the client and
+the server. It is based on the media types (MIME types):
+
+- `Accept: text/html`: HTML.
+- `Accept: application/json`: JSON.
+- etc.
+
+The same URL can return different content types based on the `Accept` header.
+
+::: {style="font-size: 0.9em"}
+```{.bash}
+curl -H "Accept: text/plain" http://localhost:8080/content-negotiation-demo
+```
+:::
+
+## HTTP sessions (1/2)
+
+In HTTP, each request is independent of the others. HTTP is a **stateless**
+protocol.
+
+The server cannot identify the author of a request without additional
+information. Let's take an example:
+
+1. A first user accesses the homepage of a website.
+2. A second user accesses the homepage of the same website.
+
+Who is the author of each request?
+
+## HTTP sessions (2/2)
+
+Why does the server not know who you are?
+
+It is because you have not stated who you are. In other words, you do not have a
+session with the server.
+
+Two ways to maintain a session:
+
+1. Using a query parameter.
+2. Using cookies.
+
+## HTTP sessions using a query parameter
+
+A query parameter can be used to maintain a session:
+
+```{.text}
+C: POST /login
+S: 302 Found (redirect to /profile?token=1234567890)
+C: GET /profile?token=1234567890
+S: 200 OK (profile page)
+```
+
+- Advantage: easy to implement.
+- Disadvantage: the token is visible in the URL (security issue).
+
+## HTTP sessions using a cookie
+
+A cookie can be used to maintain a session:
+
+```{.text}
+C: POST /login
+S: 302 Found (redirect to /profile and set a cookie with the token)
+C: GET /profile (the cookie is sent by the client)
+S: 200 OK (profile page)
+```
+
+- Advantage: the token is not visible in the URL (more secure).
+- Disadvantage: a bit more complex to implement.
+
+## Do all websites use sessions? (1/2)
+
+Not all applications need a session.
+
+For example, a calculator application that waits for a calculation and directly
+sends the result does not need to keep track of the client:
+
+- Each request is independent of the others.
+- The server can directly respond to each request.
+
+No session is needed: the server is **stateless**.
+
+## Do all websites use sessions? (2/2)
+
+On the other hand, an e-commerce application where the user can add items to a
+shopping cart needs to keep track of the client:
+
+- The user can add items to the shopping cart and remove them.
+- The user can buy the items in the shopping cart.
+
+The server must know who is the author of each request to maintain the shopping
+cart. Sessions are needed: the server is **stateful**.
+
+# API design
+
+## API design (1/2)
+
+Developing a web application is not easy.
+
+To make it easier, we follow patterns and a set of rules such as an **Application
+Programming Interface** (API).
+
+**An API is a contract between the client and the server that must be
+documented.**
+
+Most web APIs are based on HTTP and exchange data in JSON, the most used format for
+APIs.
+
+## API design (2/2)
+
+JSON is a format that is easy to read and write for humans, and easy to parse for
+computers.
+
+Example of a JSON document:
+
+```{.json}
+{
+  "firstName": "Emmy",
+  "lastName": "Noether",
+  "age": 42
+}
+```
+
+## Simple APIs with CRUD operations (1/2)
+
+CRUD stands for:
+
+- **C**reate
+- **R**ead
+- **U**pdate
+- **D**elete
+
+CRUD APIs are used to manage data.
+
+## Simple APIs with CRUD operations (2/2)
+
+A simple API with CRUD operations to manage users exposes the following
+endpoints:
+
+- `POST /users`: create a new user.
+- `GET /users`: list all users.
+- `GET /users/{id}`: read a user.
+- `PUT /users/{id}`: update a user.
+- `DELETE /users/{id}`: delete a user.
+
+## Javalin: endpoints and routes
+
+One line for each endpoint:
+
+```{.java}
+config.routes.post("/users", usersController::create);
+config.routes.get("/users", usersController::getMany);
+config.routes.get("/users/{id}", usersController::getOne);
+config.routes.put("/users/{id}", usersController::update);
+config.routes.delete("/users/{id}", usersController::delete);
+```
+
+- `usersController::create` is a method reference: the handler is the method
+  `void create(Context ctx)` of the `UsersController` class.
+- The `main` method stays short.
+
+## REST APIs
+
+- A REST API follows a set of (strict) rules to design APIs.
+- The REST pattern is based on six principles.
+- All REST APIs are APIs but not all APIs are REST APIs.
+- REST APIs are hard to implement correctly. In this teaching unit, we stay with
+  CRUD APIs. REST APIs are mentioned for completeness.
+
+## How to document an API
+
+- Documentation is important for developers as well as users.
+- An API exposes the features of an application to the outside world.
+- There exist many tools to document APIs such as
+  [OpenAPI](https://www.openapis.org/).
+- As these tools are complex, we use a simple solution: a text file, as in
+  chapter 06 (application protocols).
+
+## How to persist data
+
+- In the chapter, the data is stored in memory.
+- Data can be (and should be!) stored in a database.
+- Out of scope for this teaching unit.
+
+## How to secure an API
+
+- Not all APIs are public.
+- Some APIs are private and require authentication.
+- Out of scope for this teaching unit, but you can find resources in the chapter.
+
+It is more important to understand the basics of how to design, develop and
+document an API.
+
+# Questions?
+
+# Practical content
+
+## What will you do?
+
+- Try out all the main concepts of HTTP (methods, status codes, headers, JSON,
+  etc.).
+- Learn how to use curl.
+- Build a simple web application to manage users.
+- Learn how to design and document a simple API.
+
+**Do not hesitate to help each other! There's no need to rush!**
+
+## Credits
+
+::: {style="font-size: 0.7em"}
+- O. Tischhauser, with the help of
+  [Claude](https://claude.com) (Anthropic).
+- Based on the
+  [HEIG-VD DAI course](https://github.com/heig-vd-dai-course/heig-vd-dai-course)
+  by L. Delafontaine and H. Louis, licensed
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as is
+  this deck, itself based on the original course by O. Liechti and
+  J. Ehrensberger.
+- Protocol stack diagram by Sedrubal,
+  [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:HTTP-1.1_vs._HTTP-2_vs._HTTP-3_Protocol_Stack.svg),
+  CC BY-SA 4.0.
+:::

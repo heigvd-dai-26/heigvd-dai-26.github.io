@@ -1,0 +1,2280 @@
+---
+title: "HTTP & curl"
+subtitle: "Chapter 11"
+---
+
+Slides: [HTTP and curl](../slides/11-http-and-curl.qmd)
+
+## Objectives
+
+So far in the teaching unit, you have built network applications using the TCP
+and UDP protocols.
+
+TCP and UDP are considered low-level protocols. They are used to transfer data
+between computers. They do not define how the data should be structured: it is up
+to the developers to define it, with an application protocol.
+
+This is where the HTTP protocol comes into play.
+
+In this final part, you learn how to use the HTTP protocol to build network
+applications, on top of a solid foundation.
+
+As HTTP offers many features, this chapter is a mix between theory and practice
+to introduce you to the most important concepts.
+
+By the end of this chapter, you should be able to:
+
+- Apply the basic concepts of HTTP.
+- Apply the basic concepts of APIs.
+- Use curl to test APIs.
+- Design, document and develop a simple API.
+- Interact with a simple CRUD API.
+
+## Scope
+
+This chapter focuses on the version 1.1 of the HTTP protocol: it is supported by
+all browsers and servers, and it can be read as text. The other versions are
+mentioned but are not covered in detail.
+
+You experiment with HTTP with the help of [Javalin](https://javalin.io/), a
+lightweight web framework for Java and Kotlin, built on top of
+[Jetty](https://jetty.org/). Javalin is small and stays close to HTTP, which
+makes it a good tool to learn the protocol.
+
+Even though you will have a good understanding of HTTP at the end of this
+chapter, **this is not a web teaching unit**. The web is a complex ecosystem with
+many different technologies. HTTP is only one of them. You will see other
+technologies in future teaching units, as well as larger frameworks such as
+[Quarkus](https://quarkus.io/) or
+[Spring Boot](https://spring.io/projects/spring-boot).
+
+## Explore the code examples
+
+The API built at the end of this chapter is in the
+[code examples repository]({{< var examples-url >}}/tree/main/11-http-and-curl),
+directory `11-http-and-curl`.
+
+## Prepare and setup your environment
+
+### curl
+
+[curl](https://curl.se/) is a command line tool used to transfer data over the
+web. It supports numerous protocols including HTTP, HTTPS, FTP, FTPS, SFTP, etc.
+
+curl is a very powerful tool. It is used by developers to test their APIs.
+
+Check that curl is installed:
+
+```{.bash}
+# Display the version of curl
+curl --version
+```
+
+If it is not installed on Ubuntu, install it with the following command:
+
+```{.bash}
+# Install curl
+sudo apt install curl
+```
+
+::: {.callout-note collapse="true"}
+## Alternatives
+
+Alternatives are here for general knowledge.
+
+- [Bruno](https://github.com/usebruno/bruno)
+- [Insomnia](https://insomnia.rest/)
+- [Postman](https://www.postman.com/)
+:::
+
+### Javalin
+
+In this section, you create a new Maven project and add Javalin to the project.
+
+#### Create and configure a new IntelliJ IDEA project
+
+Create a new IntelliJ IDEA project as seen in
+[chapter 03](03-java-intellij-maven.qmd).
+
+#### Add Javalin to the project
+
+Add the latest **stable** version of Javalin available in the Maven repository
+(<https://mvnrepository.com/artifact/io.javalin/javalin-bundle>) to the `pom.xml`
+file:
+
+```{.xml}
+  <dependencies>
+    <!-- https://mvnrepository.com/artifact/io.javalin/javalin-bundle -->
+    <dependency>
+      <groupId>io.javalin</groupId>
+      <artifactId>javalin-bundle</artifactId>
+      <version>7.3.0</version>
+    </dependency>
+  </dependencies>
+```
+
+As stated in the [official documentation](https://javalin.io/tutorials/docker),
+the configuration of the Maven shade plugin must be slightly modified. Update the
+`build` section of the `pom.xml` file with the following content:
+
+```{.xml}
+  <build>
+    <plugins>
+      <!-- https://mvnrepository.com/artifact/org.apache.maven.plugins/maven-shade-plugin -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <version>3.6.2</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+            <phase>package</phase>
+            <configuration>
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                  <mainClass>ch.heigvd.Main</mainClass>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.DontIncludeResourceTransformer">
+                  <resource>MANIFEST.MF</resource>
+                </transformer>
+              </transformers>
+              <filters>
+                <!-- This filter is needed to avoid a bug in the shade plugin -->
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <exclude>META-INF/*.SF</exclude>
+                    <exclude>META-INF/*.DSA</exclude>
+                    <exclude>META-INF/*.RSA</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+```
+
+The difference with the `pom.xml` file of the previous chapters is the `filters`
+section.
+
+#### Update the `Main.java` file
+
+Update the `Main.java` file with the following code:
+
+```{.java}
+package ch.heigvd;
+
+import io.javalin.Javalin;
+
+public class Main {
+  public static final int PORT = 8080;
+
+  public static void main(String[] args) {
+    Javalin app =
+        Javalin.create(
+            config -> {
+              config.routes.get("/", ctx -> ctx.result("Hello, world!"));
+            });
+
+    app.start(PORT);
+  }
+}
+```
+
+Run the application and open your browser at <http://localhost:8080>. You should
+see the following:
+
+```{.text}
+Hello, world!
+```
+
+This output shows that the server is running and responding to requests with the
+text "Hello, world!".
+
+Using curl, you can also access the server:
+
+```{.bash}
+# Send a GET request to the server
+curl http://localhost:8080
+```
+
+The output should be the same as in the browser.
+
+This file is the starting point for the next sections, where it is referred to as
+`Main.java`.
+
+#### Explore and understand the code
+
+```{.java}
+Javalin app = Javalin.create(config -> { ... });
+```
+
+This line creates a new Javalin instance. The server is configured in the block
+between the braces.
+
+```{.java}
+config.routes.get("/", ctx -> ctx.result("Hello, world!"));
+```
+
+This line adds a **route** to the server. A route is a path on the server and an
+HTTP method. In this case, the server responds to requests to the path `/` using
+the `GET` method (more on this later).
+
+The second parameter is an HTTP handler: the code that handles the request. Its
+parameter `ctx` is the context of the request. It gives access to the request
+sent by the client and to the response sent back by the server.
+
+The handler is written as a
+[lambda expression](https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html).
+A lambda expression is a way to define a method in a more concise way, sometimes
+called an anonymous method.
+
+```{.java}
+// Example of a lambda expression
+() -> System.out.println("Hello, world!");
+
+// Example of a lambda expression with parameters
+(String name) -> System.out.println("Hello, " + name + "!");
+```
+
+```{.java}
+app.start(PORT);
+```
+
+This line starts the server on the port `8080`. You might have noticed that no
+concurrency is specified. This is because Javalin uses good defaults, described
+in its [documentation](https://javalin.io/documentation#concurrency). Javalin
+handles the concurrency of [chapter 09](09-network-concurrency.qmd) for you.
+
+::: {.callout-note}
+## Javalin 6 and older
+
+Up to Javalin 6, the routes were added on the `app` object, after its creation
+(`app.get("/", ...)`). Many examples found online are written this way. Since
+Javalin 7, the routes are added in the configuration block, as in this chapter.
+See the
+[migration guide](https://javalin.io/migration-guide-javalin-6-to-7).
+:::
+
+You now have a basic HTTP server running on your computer. It is time to learn
+more about HTTP.
+
+## HTTP
+
+Hyper Text Transfer Protocol (HTTP) is a protocol used to transfer data over the
+web. It is a client-server protocol based on the request-response pattern: a
+client (called **user agent** in the HTTP specification) sends a request to a
+server, the server processes the request and sends a response to the client.
+
+A client can be a web browser, a command line tool, a mobile application, etc.
+
+The client requests a resource from the server. A resource can be a web page, an
+image, a video, etc.
+
+HTTP was initiated by Tim Berners-Lee at CERN in 1989. It was first used in 1990
+to transfer HyperText Markup Language (HTML) documents, the language used to
+create web pages that link to each other.
+
+Over the years, HTTP and HTML have evolved. HTTP is now used to transfer
+different types of data (HTML, CSS, JavaScript, images, videos, etc.).
+
+HTTP is built on top of TCP (until HTTP/2) and UDP (since HTTP/3). Servers
+typically listen on the port 80 for HTTP and 443 for HTTPS.
+
+### HTTP versions
+
+There are several versions of HTTP:
+
+- **HTTP/0.9** (1991): a very simple protocol, only meant to transfer HTML
+  documents.
+- **HTTP/1.0** (1996): introduced HTTP headers, HTTP status codes, HTTP methods
+  and documents other than HTML (images, videos, etc.).
+- **HTTP/1.1** (1997): an improved and faster version of HTTP/1.0. It introduced,
+  among others:
+  - Persistent connections: the connection between the client and the server is
+    kept alive after the response is sent. The client can send multiple requests
+    over the same connection, which is more efficient.
+  - Additional cache control features.
+  - Content negotiation: the client can ask for a specific version of a resource
+    (HTML, JSON, etc.).
+  - The `Host` header, which makes it possible to host multiple websites on the
+    same server. You will learn more about this in the chapter on web
+    infrastructures.
+- **HTTP/2** (2015): the biggest change is the use of a binary protocol instead
+  of a text protocol, which makes it more efficient. As methods, status codes and
+  headers stayed the same, HTTP/2 was quickly adopted by the industry.
+- **HTTP/3** (2022): based on the QUIC protocol instead of TCP. QUIC is based on
+  UDP. The main point of HTTP/3 is to make the web faster and more secure.
+
+The methods, the status codes and the headers of this chapter are the same in
+HTTP/1.1, HTTP/2 and HTTP/3. The three versions are in use today: the client and
+the server agree on a version they both support.
+
+![HTTP/1.1 vs. HTTP/2 vs. HTTP/3 (Sedrubal, Wikimedia Commons, CC BY-SA 4.0)](images/11-http-and-curl/http-protocol-stacks.svg){width="70%"}
+
+### HTTP resources
+
+A resource is identified by a
+[Uniform Resource Locator (URL)](https://en.wikipedia.org/wiki/URL). A resource
+can be a web page, an image, a video, etc. An **endpoint** or a **route** is a
+resource plus a method.
+
+A resource can be static or dynamic. A static resource is a file stored on a
+server (a JPEG image). A dynamic resource is generated by a server (a web page, or
+data returned in JSON format, more on this later).
+
+Let's take a look at the following URL, a page of GAPS:
+
+<https://gaps.heig-vd.ch/consultation/fiches/uv/uv.php?id=6573>
+
+The URL is composed of the following parts:
+
+- The protocol (`http` or `https`).
+- The host (e.g. `gaps.heig-vd.ch`).
+- The port number (optional, e.g. `:80` for HTTP or `:443` for HTTPS).
+- The path to the resource (e.g. `/consultation/fiches/uv/uv.php`).
+- The query parameters (optional, e.g. `?id=6573`).
+
+The path can also contain path parameters (e.g. `/users/{user-id}/view`, where
+`{user-id}` is a path parameter).
+
+The **host** is sometimes called the **domain name** or the **fully qualified
+domain name (FQDN)**. It is composed of the following parts:
+
+- The subdomain (optional, e.g. `gaps` in `gaps.heig-vd.ch`).
+- The domain name (e.g. `heig-vd`).
+- The top-level domain (e.g. `ch`).
+
+### URL encoding
+
+URLs can only contain a limited set of characters. Some characters are not
+allowed in URLs (the space character for example) and others are reserved: they
+have a meaning in the URL (`/`, `?`, `&`, `=`, etc.).
+
+To send such characters to the server, you have to encode them using the
+[URL encoding (officially known as percent-encoding)](https://en.wikipedia.org/wiki/Percent-encoding)
+format.
+
+URL encoding replaces a character with a `%` followed by two hexadecimal digits.
+For example, the string `Hello world` is encoded as `Hello%20world`.
+
+Here is a list of the most common characters that must be encoded when they are
+part of a value:
+
+| Character | Encoding | Character | Encoding | Character | Encoding |
+| --------- | -------- | --------- | -------- | --------- | -------- |
+| Space     | `%20`    | `'`       | `%27`    | `:`       | `%3A`    |
+| `!`       | `%21`    | `(`       | `%28`    | `;`       | `%3B`    |
+| `"`       | `%22`    | `)`       | `%29`    | `=`       | `%3D`    |
+| `#`       | `%23`    | `*`       | `%2A`    | `?`       | `%3F`    |
+| `$`       | `%24`    | `+`       | `%2B`    | `@`       | `%40`    |
+| `%`       | `%25`    | `,`       | `%2C`    | `[`       | `%5B`    |
+| `&`       | `%26`    | `/`       | `%2F`    | `]`       | `%5D`    |
+
+### HTTP request methods
+
+In order to get a resource from a server, the client must send a request to the
+server.
+
+The request is defined by a method. The most used methods are:
+
+- `GET`: get a resource (a browser requests a resource using the method `GET` by
+  default).
+- `POST`: create a new resource.
+- `PATCH`: partially update a resource.
+- `PUT`: replace a resource (some APIs also create it if it does not exist).
+- `DELETE`: delete a resource.
+
+`GET`, `PUT` and `DELETE` are
+[idempotent](https://en.wikipedia.org/wiki/Idempotence) methods: making multiple
+identical requests has the same effect as making a single request.
+
+Other methods exist but are out of the scope of this teaching unit.
+
+Let's update the `Main.java` file to demonstrate this:
+
+```{.java}
+package ch.heigvd;
+
+import io.javalin.Javalin;
+
+public class Main {
+  public static final int PORT = 8080;
+
+  public static void main(String[] args) {
+    Javalin app =
+        Javalin.create(
+            config -> {
+              config.routes.get("/", ctx -> ctx.result("Hello, world from a GET request method!"));
+              config.routes.post("/", ctx -> ctx.result("Hello, world from a POST request method!"));
+              config.routes.patch(
+                  "/", ctx -> ctx.result("Hello, world from a PATCH request method!"));
+              config.routes.delete(
+                  "/", ctx -> ctx.result("Hello, world from a DELETE request method!"));
+            });
+
+    app.start(PORT);
+  }
+}
+```
+
+There is now one route for each of the four methods. The four routes use the same path
+(`/`): the same path can be used with different methods.
+
+Run the application and open your browser at <http://localhost:8080>. You should
+see the following:
+
+```{.text}
+Hello, world from a GET request method!
+```
+
+Now, let's send a `POST` request to the server using curl:
+
+```{.bash}
+# Send a POST request to the server
+curl -X POST http://localhost:8080
+```
+
+The `-X` option sets the HTTP method.
+
+You should see the following:
+
+```{.text}
+Hello, world from a POST request method!
+```
+
+Try the other methods using curl:
+
+```{.bash}
+# Send a PATCH request to the server
+curl -X PATCH http://localhost:8080
+
+# Send a DELETE request to the server
+curl -X DELETE http://localhost:8080
+```
+
+These methods are used to interact with resources on the server. For example, to
+create a new user, you send a `POST` request to the server. To update a user, you
+send a `PATCH` or `PUT` request. To delete a user, you send a `DELETE` request.
+
+### HTTP request and response format
+
+A request contains the following information:
+
+- The HTTP method.
+- The path of the resource, with its query parameters (optional).
+- The HTTP version.
+- Some HTTP headers, among them the cookies (optional) and the content type
+  (optional).
+- The HTTP body (optional).
+
+The server processes the request and sends a response to the client. The response
+contains the following information:
+
+- The HTTP version.
+- The HTTP status code.
+- Some HTTP headers, among them the cookies (optional), the content type
+  (optional), the content length (optional) and the content encoding (optional).
+- The HTTP body (optional).
+
+You will learn more about these elements in the next sections.
+
+#### Structure of an HTTP request
+
+An HTTP request is structured as follows:
+
+```{.text}
+<HTTP method> <path> HTTP/<HTTP version>
+<HTTP headers>
+<Empty line>
+<HTTP body (optional)>
+```
+
+An example of an HTTP request:
+
+```{.text}
+GET / HTTP/1.1
+Host: gaps.heig-vd.ch
+User-Agent: curl/8.7.1
+Accept: */*
+
+```
+
+::: {.callout-important}
+Do not forget the empty line!
+:::
+
+In this example, the client requests the resource `/` from the server
+`gaps.heig-vd.ch` using the HTTP method `GET`.
+
+Some headers are set in the request as well:
+
+- `Host`: the host of the server (`gaps.heig-vd.ch` in this case).
+- `User-Agent`: the user agent that sent the request (curl in this case).
+- `Accept`: the content types accepted by the user agent (any type in this case).
+
+You can reproduce this request using curl:
+
+```{.bash}
+# Send a GET request to GAPS
+curl -v http://gaps.heig-vd.ch
+```
+
+The `-v` option tells curl to print the request and the response headers. No
+method is given: curl, as a browser, uses `GET` by default.
+
+The output should be similar to the following:
+
+```{.text}
+* Host gaps.heig-vd.ch:80 was resolved.
+* IPv6: (none)
+* IPv4: 193.134.218.91
+*   Trying 193.134.218.91:80...
+* Connected to gaps.heig-vd.ch (193.134.218.91) port 80
+> GET / HTTP/1.1
+> Host: gaps.heig-vd.ch
+> User-Agent: curl/8.7.1
+> Accept: */*
+>
+* Request completely sent off
+< HTTP/1.1 200 OK
+< Date: Mon, 07 Dec 2026 03:58:17 GMT
+< Server: Apache
+< Last-Modified: Thu, 23 Feb 2023 15:00:12 GMT
+< ETag: "17df-5f55f450264dd"
+< Accept-Ranges: bytes
+< Content-Length: 6111
+< Vary: Accept-Encoding
+< X-Content-Type-Options: nosniff
+< X-Frame-Options: sameorigin
+< Content-Type: text/html; charset=ISO-8859-1
+<
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+
+<head>
+  <title>GAPS/SACHEM</title>
+  [...]
+</head>
+
+<body>
+  [...]
+</body>
+
+</html>
+* Connection #0 to host gaps.heig-vd.ch left intact
+```
+
+The `>` symbol indicates the request sent by the client. The `<` symbol indicates
+the response headers sent by the server. The lines starting with `*` are comments
+of curl.
+
+#### Structure of an HTTP response
+
+An HTTP response is structured as follows:
+
+```{.text}
+HTTP/<HTTP version> <HTTP status code> <HTTP status message>
+<HTTP headers>
+<Empty line>
+<HTTP body (optional)>
+```
+
+You can display the response of the previous request, without the request, using
+curl:
+
+```{.bash}
+# Send a GET request to GAPS
+curl -i http://gaps.heig-vd.ch
+```
+
+The `-i` option tells curl to print the response headers before the body.
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 200 OK
+Date: Mon, 07 Dec 2026 04:03:54 GMT
+Server: Apache
+Last-Modified: Thu, 23 Feb 2023 15:00:12 GMT
+ETag: "17df-5f55f450264dd"
+Accept-Ranges: bytes
+Content-Length: 6111
+Vary: Accept-Encoding
+X-Content-Type-Options: nosniff
+X-Frame-Options: sameorigin
+Content-Type: text/html; charset=ISO-8859-1
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+[...]
+</html>
+```
+
+In this example, the server responds with the HTTP status code `200` (OK).
+
+Some headers are set in the response as well:
+
+- `Content-Length`: the length of the content in bytes (6111 bytes in this case).
+- `Content-Type`: the content type of the resource (`text/html` in this case).
+
+The server also sends the content of the resource (the HTML) in the body of the
+response, separated from the headers by an empty line.
+
+Many other headers are sent by the server. They are not mandatory and some are
+out of the scope of this teaching unit.
+
+### HTTP response status codes
+
+The response is defined by a status code. Status codes are grouped into five
+categories:
+
+- **`1xx`: informational responses**
+  - `101` Switching Protocols: the server switches to a different protocol.
+  - `102` Processing: the server is processing the request.
+- **`2xx`: successful responses**
+  - `200` OK: the request was successful.
+  - `201` Created: the request was successful and a new resource was created.
+  - `202` Accepted: the request was accepted but not yet processed.
+  - `204` No Content: the request was successful but the server does not send any
+    content.
+- **`3xx`: redirection messages**
+  - `301` Moved Permanently: the resource has been moved permanently to a new URL.
+  - `302` Found: the resource has been moved temporarily to a new URL.
+  - `304` Not Modified: the resource has not been modified since the last request.
+- **`4xx`: client error responses**
+  - `400` Bad Request: the request is malformed.
+  - `401` Unauthorized: the request requires authentication.
+  - `403` Forbidden: the client is identified but is not allowed to do this.
+  - `404` Not Found: the resource does not exist.
+  - `405` Method Not Allowed: the HTTP method is not allowed for this resource.
+  - `409` Conflict: the request could not be processed because of a conflict.
+  - `410` Gone: the resource is no longer available and has been removed.
+  - `429` Too Many Requests: the client has sent too many requests in a given
+    amount of time.
+- **`5xx`: server error responses**
+  - `500` Internal Server Error: the server encountered an unexpected condition
+    that prevented it from fulfilling the request.
+  - `501` Not Implemented: the server does not support the functionality required
+    to fulfill the request.
+  - `502` Bad Gateway: the server received an invalid response from an upstream
+    server.
+  - `503` Service Unavailable: the server is currently unable to handle the
+    request due to a temporary overload or scheduled maintenance.
+  - `504` Gateway Timeout: the server did not receive a timely response from an
+    upstream server.
+
+With Javalin, the default status code is `200` (OK): you can omit it.
+
+Let's update the `Main.java` file to demonstrate this:
+
+```{.java}
+package ch.heigvd;
+
+import io.javalin.Javalin;
+import io.javalin.http.HttpStatus;
+
+public class Main {
+  public static final int PORT = 8080;
+
+  public static void main(String[] args) {
+    Javalin app =
+        Javalin.create(
+            config -> {
+              config.routes.get(
+                  "/",
+                  ctx ->
+                      ctx.result(
+                          "Hello, world from a GET request method with a `HttpStatus.OK` response status!"));
+              config.routes.post(
+                  "/",
+                  ctx ->
+                      ctx.result(
+                              "Hello, world from a POST request method with a `HttpStatus.CREATED` response status!")
+                          .status(HttpStatus.CREATED));
+              config.routes.patch(
+                  "/",
+                  ctx ->
+                      ctx.result(
+                              "Hello, world from a PATCH request method with a `HttpStatus.OK` response status!")
+                          .status(HttpStatus.OK));
+              config.routes.delete(
+                  "/",
+                  ctx ->
+                      ctx.result(
+                              "Hello, world from a DELETE request method with a `HttpStatus.NO_CONTENT` response status!")
+                          .status(HttpStatus.NO_CONTENT));
+            });
+
+    app.start(PORT);
+  }
+}
+```
+
+Now, let's send a `GET` request to the server using curl:
+
+```{.bash}
+# Send a GET request to the server
+curl -v http://localhost:8080
+```
+
+The output should be similar to the following:
+
+```{.text}
+* Host localhost:8080 was resolved.
+* IPv6: ::1
+* IPv4: 127.0.0.1
+*   Trying [::1]:8080...
+* Connected to localhost (::1) port 8080
+> GET / HTTP/1.1
+> Host: localhost:8080
+> User-Agent: curl/8.7.1
+> Accept: */*
+>
+* Request completely sent off
+< HTTP/1.1 200 OK
+< Date: Mon, 07 Dec 2026 03:58:07 GMT
+< Content-Type: text/plain
+< Content-Length: 78
+<
+* Connection #0 to host localhost left intact
+Hello, world from a GET request method with a `HttpStatus.OK` response status!
+```
+
+The response status code is `200` (OK), as no status code was specified.
+
+Try the other methods using curl:
+
+```{.bash}
+# Send a POST request to the server
+curl -v -X POST http://localhost:8080
+
+# Send a PATCH request to the server
+curl -v -X PATCH http://localhost:8080
+
+# Send a DELETE request to the server
+curl -v -X DELETE http://localhost:8080
+```
+
+The status codes are the same as in the code: `201` (Created), `200` (OK) and
+`204` (No Content). The response to the `DELETE` request has no body, even though
+the code sets one: a `204` response never has a body.
+
+In Javalin, the status codes are available in `HttpStatus`. They allow the client
+to understand the responses made by the server and to handle them.
+
+### HTTP path parameters, query parameters and body
+
+In this section, you learn how to send data to the server and how to get data
+from the server.
+
+#### HTTP path parameters
+
+An HTTP request can contain path parameters. Path parameters are used to send
+data to the server such as identifiers.
+
+An example of a path parameter is the following:
+
+```{.text}
+/users/{user-id}
+```
+
+With a value:
+
+```{.text}
+/users/123
+```
+
+In this example, the path parameter is `{user-id}` and its value is `123`.
+
+Let's update the `Main.java` file to demonstrate this by adding a new route with
+a path parameter, in the configuration block:
+
+```{.java}
+              config.routes.get(
+                  "/path-parameter-demo/{path-parameter}",
+                  ctx -> {
+                    String pathParameter = ctx.pathParam("path-parameter");
+
+                    ctx.result(
+                        "You just called `/path-parameter-demo` with path parameter '"
+                            + pathParameter
+                            + "'!");
+                  });
+```
+
+This route responds to `GET` requests on the path
+`/path-parameter-demo/{path-parameter}`. The handler gets the value of the path
+parameter `path-parameter` from the request and responds with a message.
+
+Run the application and open your browser at
+<http://localhost:8080/path-parameter-demo/Hello%20world>, or send the request
+using curl:
+
+```{.bash}
+# Send a GET request to the server
+curl http://localhost:8080/path-parameter-demo/Hello%20world
+```
+
+The output should be similar to the following:
+
+```{.text}
+You just called `/path-parameter-demo` with path parameter 'Hello world'!
+```
+
+You can notice the URL encoding in the URL (`Hello%20world`), as seen earlier.
+
+Try to access an inexistent URL and display the response headers:
+
+```{.bash}
+# Send a GET request to the server
+curl -i http://localhost:8080/path-parameter-demo/path-parameter/not-found
+```
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 404 Not Found
+Date: Mon, 07 Dec 2026 03:58:07 GMT
+Content-Type: text/plain
+Content-Length: 68
+
+Endpoint GET /path-parameter-demo/path-parameter/not-found not found
+```
+
+The server does not know this path. It responds with a `404` (Not Found) status
+code.
+
+#### HTTP query parameters
+
+An HTTP request can contain query parameters. Query parameters are used to send
+data to the server such as filters, search terms, etc.
+
+An example of some query parameters is the following:
+
+```{.text}
+/users?firstName=Emmy&lastName=Noether
+```
+
+In this example, the query parameters are `firstName` and `lastName`, with the
+values `Emmy` and `Noether`.
+
+The query parameters are separated from the path by a `?` character. Each query
+parameter is separated from the others by a `&` character.
+
+Let's update the `Main.java` file to demonstrate this by adding a new route with
+some query parameters:
+
+```{.java}
+              config.routes.get(
+                  "/query-parameters-demo",
+                  ctx -> {
+                    String firstName = ctx.queryParam("firstName");
+                    String lastName = ctx.queryParam("lastName");
+
+                    if (firstName == null || lastName == null) {
+                      throw new BadRequestResponse();
+                    }
+
+                    ctx.result("Hello, " + firstName + " " + lastName + "!");
+                  });
+```
+
+::: {.callout-tip}
+The `BadRequestResponse` class is used to send a `400` (Bad Request) response. It
+must be imported from the `io.javalin.http` package:
+
+```{.java}
+import io.javalin.http.BadRequestResponse;
+```
+:::
+
+The handler gets the query parameters `firstName` and `lastName` from the
+request. If one of them is missing, the server responds with a `400` (Bad
+Request) status code. Otherwise, the server responds with a `200` (OK) status
+code and a message.
+
+Run the application and open your browser at
+<http://localhost:8080/query-parameters-demo?firstName=Emmy&lastName=Noether>.
+
+The output should be similar to the following:
+
+```{.text}
+Hello, Emmy Noether!
+```
+
+Now send the request without the query parameters and display the response
+headers:
+
+```{.bash}
+# Send a GET request to the server
+curl -i http://localhost:8080/query-parameters-demo
+```
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 400 Bad Request
+Date: Mon, 07 Dec 2026 03:58:07 GMT
+Content-Type: text/plain
+Content-Length: 11
+
+Bad Request
+```
+
+::: {.callout-note}
+In a terminal, a URL that contains a `&` must be written between quotes
+(`curl "http://localhost:8080/query-parameters-demo?firstName=Emmy&lastName=Noether"`).
+Without the quotes, the shell interprets the `&`.
+:::
+
+#### HTTP body
+
+An HTTP request can contain a body. The body is used to send data to the server.
+
+An HTTP response can also contain a body. The body is used to send data to the
+client.
+
+The body is optional. It is not limited to text: it can contain any type of data
+(text, images, videos, etc.), encoded in any format.
+
+The body is separated from the headers by an empty line.
+
+Let's update the `Main.java` file to demonstrate this:
+
+```{.java}
+              config.routes.post(
+                  "/body-demo",
+                  ctx -> {
+                    String data = ctx.body();
+
+                    ctx.result("You just called `/body-demo` with data '" + data + "'!");
+                  });
+```
+
+This route responds to `POST` requests on the path `/body-demo`. The handler gets
+the body from the request and responds with a message.
+
+As this route responds to `POST` requests, you have to use curl to send the
+request (your browser sends `GET` requests by default):
+
+```{.bash}
+# Send a POST request to the server with a body
+curl -X POST -d "Hello, world!" http://localhost:8080/body-demo
+```
+
+The `-d` option sets the body.
+
+The output should be similar to the following:
+
+```{.text}
+You just called `/body-demo` with data 'Hello, world!'!
+```
+
+Let's display the request and response headers:
+
+```{.bash}
+# Send a POST request to the server with a body
+curl -v -X POST -d "Hello, world!" http://localhost:8080/body-demo
+```
+
+The output should be similar to the following:
+
+```{.text}
+Note: Unnecessary use of -X or --request, POST is already inferred.
+* Host localhost:8080 was resolved.
+* IPv6: ::1
+* IPv4: 127.0.0.1
+*   Trying [::1]:8080...
+* Connected to localhost (::1) port 8080
+> POST /body-demo HTTP/1.1
+> Host: localhost:8080
+> User-Agent: curl/8.7.1
+> Accept: */*
+> Content-Length: 13
+> Content-Type: application/x-www-form-urlencoded
+>
+* upload completely sent off: 13 bytes
+< HTTP/1.1 200 OK
+< Date: Mon, 07 Dec 2026 03:58:07 GMT
+< Content-Type: text/plain
+< Content-Length: 55
+<
+* Connection #0 to host localhost left intact
+You just called `/body-demo` with data 'Hello, world!'!
+```
+
+You can notice the `POST` method in the request and the `200` status code in the
+response. You can also notice the `Content-Length` and `Content-Type` headers in
+the request and in the response.
+
+### HTTP headers
+
+HTTP headers are used to send additional information in an HTTP request or
+response.
+
+HTTP headers are separated from the body by an empty line.
+
+An example of an HTTP header is the following:
+
+```{.text}
+Content-Type: text/plain
+```
+
+In this example, the name of the header is `Content-Type` and its value is
+`text/plain`.
+
+The names of the HTTP headers are case-insensitive: `Content-Type` and
+`content-type` are the same.
+
+Here is a list of the most common HTTP headers:
+
+| Header           | Description                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| `Accept`         | The media types accepted by the client                                              |
+| `Content-Type`   | The media type of the body sent by the client or by the server                      |
+| `Content-Length` | The length of the body sent by the client or by the server                          |
+| `User-Agent`     | The user agent of the client (the browser name and version, the curl version, etc.) |
+| `Host`           | The host of the server                                                              |
+| `Set-Cookie`     | A cookie set by the server                                                          |
+
+### HTTP content negotiation
+
+Thanks to the `Accept` header, the client can ask for a specific version of a
+resource (HTML, XML, JSON, etc.).
+
+The `Accept` header is used to specify the media types accepted by the client.
+
+An example of an `Accept` header is the following:
+
+```{.text}
+Accept: text/html
+```
+
+In this example, the client accepts the media type `text/html`.
+
+You can find a list of the media types on the
+[IANA website](https://www.iana.org/assignments/media-types).
+
+When requesting a resource, the client can specify the media types it accepts.
+The server then responds with the resource in the media type that is the closest
+to the media types accepted by the client.
+
+HTTP **does not transfer objects**, it **transfers representations of objects**.
+The same resource, i.e. the URL `/my-resource`, can be sent in different
+representations:
+
+- Format: HTML, JSON, YAML, PNG, JPEG, etc.
+- Language: English, French, German, etc.
+- Character set: UTF-8, UTF-16, etc.
+
+Let's update the `Main.java` file to demonstrate this:
+
+```{.java}
+              config.routes.get(
+                  "/content-negotiation-demo",
+                  ctx -> {
+                    String acceptHeader = ctx.header("Accept");
+
+                    if (acceptHeader == null) {
+                      throw new BadRequestResponse();
+                    }
+
+                    if (acceptHeader.contains("text/html")) {
+                      ctx.contentType("text/html");
+                      ctx.result("<h1>Hello, world!</h1>");
+                    } else if (acceptHeader.contains("text/plain")) {
+                      ctx.contentType("text/plain");
+                      ctx.result("Hello, world!");
+                    } else {
+                      throw new NotAcceptableResponse();
+                    }
+                  });
+```
+
+::: {.callout-tip}
+The `NotAcceptableResponse` class is used to send a `406` (Not Acceptable)
+response. It must be imported from the `io.javalin.http` package:
+
+```{.java}
+import io.javalin.http.NotAcceptableResponse;
+```
+:::
+
+The handler gets the `Accept` header from the request:
+
+- If the header is missing, the server responds with a `400` (Bad Request) status
+  code.
+- If the header contains the media type `text/html`, the server responds with a
+  `200` (OK) status code and an HTML message.
+- Otherwise, if the header contains the media type `text/plain`, the server
+  responds with a `200` (OK) status code and a plain text message.
+- Otherwise, the server responds with a `406` (Not Acceptable) status code.
+
+Run the application and open your browser at
+<http://localhost:8080/content-negotiation-demo>.
+
+You should see the following, displayed as a title:
+
+```{.text}
+Hello, world!
+```
+
+Your browser accepts the media type `text/html`. This is why you see the HTML
+message.
+
+Now, access the same URL with curl:
+
+```{.bash}
+# Send a GET request to the server
+curl -i http://localhost:8080/content-negotiation-demo
+```
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 406 Not Acceptable
+Date: Mon, 07 Dec 2026 03:58:07 GMT
+Content-Type: text/plain
+Content-Length: 14
+
+Not Acceptable
+```
+
+By default, curl sends the header `Accept: */*`: it accepts any media type. The
+code of this demo is very simple and only looks for the names `text/html` and
+`text/plain` in the header. As it finds none of them, the server responds with a
+`406` (Not Acceptable) status code.
+
+Let's specify the `Accept` header to tell the server that we accept the media
+type `text/plain`:
+
+```{.bash}
+# Send a GET request to the server with the `Accept` header
+curl -v -H "Accept: text/plain" http://localhost:8080/content-negotiation-demo
+```
+
+The `-H` option adds a header to the request.
+
+The output should be similar to the following:
+
+```{.text}
+* Host localhost:8080 was resolved.
+* IPv6: ::1
+* IPv4: 127.0.0.1
+*   Trying [::1]:8080...
+* Connected to localhost (::1) port 8080
+> GET /content-negotiation-demo HTTP/1.1
+> Host: localhost:8080
+> User-Agent: curl/8.7.1
+> Accept: text/plain
+>
+* Request completely sent off
+< HTTP/1.1 200 OK
+< Date: Mon, 07 Dec 2026 03:58:07 GMT
+< Content-Type: text/plain
+< Content-Length: 13
+<
+* Connection #0 to host localhost left intact
+Hello, world!
+```
+
+You can notice the `Accept` header in the request and the `Content-Type` header
+in the response.
+
+This feature is very useful to serve different versions of a resource to
+different clients.
+
+### HTTP sessions
+
+In HTTP, each request is independent of the others. HTTP is a **stateless**
+protocol.
+
+This means that the server cannot identify the author of a request without
+additional information. If two users access the homepage of a website, the server
+cannot tell which request comes from which user.
+
+To track the requests made by the same client, the server must be able to
+identify them. The application is then **stateful**: the server keeps
+information about its clients between the requests.
+
+Let's take an example:
+
+1. A user wants to access their profile page.
+2. The profile page is protected and only accessible to logged in users.
+3. Using a login form, the user sends their credentials to the server.
+4. The server validates the credentials and sends a response to the user with a
+   token. Otherwise it sends an error to the user (such as a `401 Unauthorized`
+   status code).
+5. The user sends the token to the server with each future request.
+6. The server checks if the token is valid and retrieves the user from the
+   database using the token.
+7. The server then sends the profile page to the user if it can identify them,
+   otherwise it sends an error.
+
+If a second user wants to access their profile page, they have to log in as well.
+The server sends them a different token. As each token is unique, the server can
+identify the user.
+
+This is an HTTP session. There are many ways to implement HTTP sessions. Here are
+two of them:
+
+1. Using a query parameter.
+2. Using a cookie.
+
+#### HTTP sessions using a query parameter
+
+1. Once a user is logged in, the server generates a random token and stores it in
+   a database.
+2. The server sends the token to the client in a query parameter.
+3. The client stores the token and sends it back to the server with each request.
+4. The server checks if the token is valid and retrieves the user from the
+   database.
+5. The server can then send the profile page to the client.
+
+This would look like the following:
+
+```{.text}
+C -> S: POST /login
+S -> C: 302 Found (redirect to /profile?token=1234567890)
+C -> S: GET /profile?token=1234567890
+S -> C: 200 OK (profile page)
+```
+
+This is a very simple way to implement HTTP sessions. It is not recommended: the
+token is part of the URL, and a URL is visible, kept in the history of the
+browser and easily shared. Anyone who gets the URL can access the profile page.
+
+#### HTTP sessions using a cookie
+
+Cookies are small pieces of data sent by the server to the client and sent back
+by the client with each following request to the same server.
+
+Cookies are part of the HTTP protocol and are meant to store data on the client
+side. A cookie is identified by a name and a value. The server sends it in the
+`Set-Cookie` header and the client sends it back in the `Cookie` header.
+
+The MDN Web Docs has a very good documentation on cookies:
+<https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies>.
+
+The server can use cookies to keep track of the client:
+
+1. Once a user is logged in, the server generates a random token and stores it in
+   a database.
+2. The server sends the token to the client in a cookie.
+3. The client stores the cookie and sends it back to the server with each
+   request.
+
+This would look like the following:
+
+```{.text}
+C -> S: POST /login
+S -> C: 302 Found (redirect to /profile and set a cookie with the token)
+C -> S: GET /profile (the cookie is sent by the client)
+S -> C: 200 OK (profile page)
+```
+
+Let's update the `Main.java` file to demonstrate this:
+
+```{.java}
+              config.routes.get(
+                  "/cookie-demo",
+                  ctx -> {
+                    String cookie = ctx.cookie("cookie");
+
+                    if (cookie == null) {
+                      ctx.cookie("cookie", "cookie-demo");
+
+                      ctx.result(
+                          "You just called `/cookie-demo` without a cookie. A cookie is now set!");
+                    } else {
+                      ctx.result(
+                          "You just called `/cookie-demo` with a cookie. Its value is '"
+                              + cookie
+                              + "'!");
+                    }
+                  });
+```
+
+The handler gets the cookie named `cookie` from the request. If the cookie is
+missing, the server sets a new cookie and responds with a message. If the cookie
+is present, the server responds with a message that contains the value of the
+cookie.
+
+Run the application and open your browser at
+<http://localhost:8080/cookie-demo>.
+
+The first time you access the page, you should see the following:
+
+```{.text}
+You just called `/cookie-demo` without a cookie. A cookie is now set!
+```
+
+The server has set a cookie with the name `cookie` and the value `cookie-demo`.
+
+Now, refresh the page. You should see the following:
+
+```{.text}
+You just called `/cookie-demo` with a cookie. Its value is 'cookie-demo'!
+```
+
+The browser has sent the cookie to the server. The server has retrieved the
+cookie and sent its value in the response.
+
+You can access the cookies in your browser using the developer tools:
+
+- Firefox: <https://firefox-source-docs.mozilla.org/devtools-user/storage_inspector/>.
+- Chromium-based browsers (Chrome, Edge, etc.):
+  <https://developer.chrome.com/docs/devtools/application/cookies>.
+- Safari: <https://developer.apple.com/safari/tools/>.
+
+Try to update the value of the cookie and refresh the page. You should see the
+new value of the cookie. Be aware that some characters are not allowed in
+cookies. See the MDN Web Docs documentation for more information:
+<https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie>.
+
+Cookies are very useful to keep track of the client. They are automatically sent
+by the browser with each following request to the same server.
+
+#### Do all websites use sessions?
+
+Not all applications need to keep track of the client.
+
+For example, a calculator application that waits for a calculation and directly
+sends the result does not need to keep track of the client:
+
+- Each request is independent of the others.
+- The server can directly respond to each request.
+
+In this case, the server does not need HTTP sessions and is, therefore,
+stateless.
+
+On the other hand, an e-commerce application where the user can add items to a
+shopping cart, remove them, see the shopping cart and buy its items needs to keep
+track of the client: the server must know who is the author of each request to
+maintain the shopping cart.
+
+In this case, the server must use HTTP sessions and is, therefore, stateful.
+
+## API design
+
+Now that you have a better understanding of the basics of HTTP, you learn how to
+design and develop APIs.
+
+Developing a web application is not easy. You need to think about the
+architecture of the application, the database, the security, etc. To make it
+easier, developers follow some patterns.
+
+An application programming interface (API) is a set of functions and procedures
+that expose features or data of an application to external services. APIs allow
+different software applications to communicate with each other and share data and
+functionality.
+
+An API is a contract between the client and the server. It defines how the client
+and the server interact with each other.
+
+Using an API, the client can send requests to the server and get responses from
+the server. This allows many different clients (web browsers, mobile
+applications, desktop applications, etc.) to interact with the same API and share
+the same data and functionality.
+
+Most web APIs are based on the HTTP protocol. They use the HTTP methods (`GET`,
+`POST`, `PUT`, `PATCH`, `DELETE`, etc.) to define the operations that can be
+performed on the resources.
+
+The common format to send data to the server and get data from the server is
+[JSON](https://www.json.org/json-en.html). JSON is a lightweight data interchange
+format. It is easy for humans to read and write, and easy for machines to parse
+and generate. It is not mandatory to use JSON but it is recommended.
+
+Javalin serializes and deserializes JSON: it transforms a Java object to JSON and
+vice versa.
+
+### Simple APIs with CRUD operations
+
+Most of the time, APIs are designed around the CRUD pattern.
+
+CRUD stands for *"Create"*, *"Read"*, *"Update"* and *"Delete"*, the four basic
+operations of persistent storage:
+
+- **Create**: create a new resource.
+- **Read**: read a resource.
+- **Update**: update a resource.
+- **Delete**: delete a resource.
+
+The CRUD pattern is simple and easy to understand.
+
+### REST APIs
+
+REST stands for
+[Representational State Transfer](https://en.wikipedia.org/wiki/REST). It is a
+pattern used to design APIs that follows strict rules. REST APIs are more complex
+to design than simple CRUD APIs.
+
+The REST pattern is based on the six following principles:
+
+1. Client/server architecture: client and server are completely separated and
+   only interact through the API.
+2. Stateless: the server does not retain any session information. Requests from
+   the client must include all the information necessary to process them.
+3. Cache-ability: a REST API should support caching of responses by the client
+   and control which responses can be cached and which not.
+4. Layered system: it should be possible to add intermediate systems (cache, load
+   balancer, security gateway) without any impact for the client.
+5. Uniform interface:
+   - Use URIs/URLs to identify resources.
+   - Server responses use a standard format that includes all information
+     required by the client to process the data (modify or delete the state of
+     the resource).
+   - Server responses include links that allow the client to discover how to
+     interact with a resource.
+6. Code on demand (optional): responses may include executable code to customize
+   the functionality of the client.
+
+All REST APIs are APIs but not all APIs are REST APIs.
+
+REST APIs are hard to implement correctly. This teaching unit focuses on CRUD
+APIs. REST APIs are mentioned for completeness; you will learn more about them in
+future teaching units.
+
+### Simple API with CRUD operations example
+
+Let's design a simple CRUD API for a user resource.
+
+The application is organized following the
+[Domain Driven Design (DDD)](https://en.wikipedia.org/wiki/Domain-driven_design)
+approach, with two domains:
+
+- The `users` domain that contains the user resource.
+- The `auth` domain that contains the authentication logic.
+
+The user resource has the following properties:
+
+- `id`: the unique identifier of the user.
+- `firstName`: the first name of the user.
+- `lastName`: the last name of the user.
+- `email`: the email address of the user.
+- `password`: the password of the user.
+
+The user resource has the following endpoints:
+
+- `POST /users`: create a new user.
+- `GET /users`: list all users, or search users by first name and/or last name
+  (`GET /users?firstName={firstName}&lastName={lastName}`).
+- `GET /users/{id}`: read a user.
+- `PUT /users/{id}`: update a user.
+- `DELETE /users/{id}`: delete a user.
+
+To demonstrate the use of a cookie, the `auth` domain has the following
+endpoints:
+
+- `POST /login`: log in a user.
+- `POST /logout`: log out a user.
+- `GET /profile`: get the current user (the user that is logged in).
+
+Let's implement this API using Javalin.
+
+#### The user resource
+
+Start by creating a new directory `src/main/java/ch/heigvd/users` and a new
+file `User.java`:
+
+```{.java}
+package ch.heigvd.users;
+
+public record User(Integer id, String firstName, String lastName, String email, String password) {}
+```
+
+This is a Java record that represents the user resource, with its five fields.
+
+A Java record is a special type of class that is used to represent immutable data
+carriers (= objects that only contain data and cannot be modified without
+creating a new object). It is a concise way to define a class that only contains
+data.
+
+To access the fields of a record, you use the accessor methods that are
+automatically generated by the compiler. For example, to access the `firstName`
+field, you use the `firstName()` method.
+
+To update a field of a record, you must create a new object with the updated
+field:
+
+```{.java}
+User user = new User(1, "Emmy", "Noether", "emmy.noether@example.com", "secret");
+User updatedUser = new User(user.id(), "Amalie", user.lastName(), user.email(), user.password());
+```
+
+Once a record is created, its fields cannot be modified. This is a good practice
+as it prevents accidental modifications of the data.
+
+#### The users controller
+
+Now, let's create a new class `UsersController.java` in the same directory:
+
+```{.java}
+package ch.heigvd.users;
+
+import io.javalin.http.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class UsersController {
+  private final ConcurrentMap<Integer, User> users;
+
+  private final AtomicInteger uniqueId = new AtomicInteger(1);
+
+  public UsersController(ConcurrentMap<Integer, User> users) {
+    this.users = users;
+  }
+
+  public void create(Context ctx) {
+    User newUser =
+        ctx.bodyValidator(User.class)
+            .check(obj -> obj.firstName() != null, "Missing first name")
+            .check(obj -> obj.lastName() != null, "Missing last name")
+            .check(obj -> obj.email() != null, "Missing email")
+            .check(obj -> obj.password() != null, "Missing password")
+            .get();
+
+    for (User user : users.values()) {
+      if (newUser.email().equalsIgnoreCase(user.email())) {
+        throw new ConflictResponse();
+      }
+    }
+
+    newUser =
+        new User(
+            uniqueId.getAndIncrement(),
+            newUser.firstName(),
+            newUser.lastName(),
+            newUser.email(),
+            newUser.password());
+
+    users.put(newUser.id(), newUser);
+
+    ctx.status(HttpStatus.CREATED);
+    ctx.json(newUser);
+  }
+
+  public void getOne(Context ctx) {
+    Integer id = ctx.pathParamAsClass("id", Integer.class).get();
+
+    User user = users.get(id);
+
+    if (user == null) {
+      throw new NotFoundResponse();
+    }
+
+    ctx.json(user);
+  }
+
+  public void getMany(Context ctx) {
+    String firstName = ctx.queryParam("firstName");
+    String lastName = ctx.queryParam("lastName");
+
+    List<User> users = new ArrayList<>();
+
+    for (User user : this.users.values()) {
+      if (firstName != null && !user.firstName().equalsIgnoreCase(firstName)) {
+        continue;
+      }
+
+      if (lastName != null && !user.lastName().equalsIgnoreCase(lastName)) {
+        continue;
+      }
+
+      users.add(user);
+    }
+
+    ctx.json(users);
+  }
+
+  public void update(Context ctx) {
+    Integer id = ctx.pathParamAsClass("id", Integer.class).get();
+
+    if (!users.containsKey(id)) {
+      throw new NotFoundResponse();
+    }
+
+    User updateUser =
+        ctx.bodyValidator(User.class)
+            .check(obj -> obj.firstName() != null, "Missing first name")
+            .check(obj -> obj.lastName() != null, "Missing last name")
+            .check(obj -> obj.email() != null, "Missing email")
+            .check(obj -> obj.password() != null, "Missing password")
+            .get();
+
+    for (User user : users.values()) {
+      if (!user.id().equals(id) && updateUser.email().equalsIgnoreCase(user.email())) {
+        throw new ConflictResponse();
+      }
+    }
+
+    updateUser =
+        new User(
+            id,
+            updateUser.firstName(),
+            updateUser.lastName(),
+            updateUser.email(),
+            updateUser.password());
+
+    users.put(id, updateUser);
+
+    ctx.json(updateUser);
+  }
+
+  public void delete(Context ctx) {
+    Integer id = ctx.pathParamAsClass("id", Integer.class).get();
+
+    if (!users.containsKey(id)) {
+      throw new NotFoundResponse();
+    }
+
+    users.remove(id);
+
+    ctx.status(HttpStatus.NO_CONTENT);
+  }
+}
+```
+
+This class is the controller of the users resource. It stores the users in a
+`ConcurrentMap` and has one method per operation: `create`, `getOne`, `getMany`,
+`update` and `delete`.
+
+Using a bit more advanced features of Javalin, the `bodyValidator` and
+`pathParamAsClass` methods validate the request body and the path parameters, and
+automatically deserialize them to the specified class.
+
+If the request is not valid, Javalin responds with a `400` (Bad Request) status
+code. The controller can also throw an exception that is handled by Javalin,
+which responds with the matching status code (`NotFoundResponse` for `404`,
+`ConflictResponse` for `409`).
+
+The `create` method responds with a `201` (Created) status code if successful. It
+responds with a `409` (Conflict) status code if a user with the same email
+address already exists.
+
+#### The auth controller
+
+Now let's implement the `auth` domain. Create a new directory
+`src/main/java/ch/heigvd/auth` and a new file `AuthController.java`:
+
+```{.java}
+package ch.heigvd.auth;
+
+import ch.heigvd.users.User;
+import io.javalin.http.*;
+import java.util.concurrent.ConcurrentMap;
+
+public class AuthController {
+  private final ConcurrentMap<Integer, User> users;
+
+  public AuthController(ConcurrentMap<Integer, User> users) {
+    this.users = users;
+  }
+
+  public void login(Context ctx) {
+    User loginUser =
+        ctx.bodyValidator(User.class)
+            .check(obj -> obj.email() != null, "Missing email")
+            .check(obj -> obj.password() != null, "Missing password")
+            .get();
+
+    for (User user : users.values()) {
+      if (user.email().equalsIgnoreCase(loginUser.email())
+          && user.password().equals(loginUser.password())) {
+        ctx.cookie("user", String.valueOf(user.id()));
+        ctx.status(HttpStatus.NO_CONTENT);
+        return;
+      }
+    }
+
+    throw new UnauthorizedResponse();
+  }
+
+  public void logout(Context ctx) {
+    ctx.removeCookie("user");
+    ctx.status(HttpStatus.NO_CONTENT);
+  }
+
+  public void profile(Context ctx) {
+    String userIdCookie = ctx.cookie("user");
+
+    if (userIdCookie == null) {
+      throw new UnauthorizedResponse();
+    }
+
+    Integer userId;
+
+    try {
+      userId = Integer.parseInt(userIdCookie);
+    } catch (NumberFormatException e) {
+      throw new UnauthorizedResponse();
+    }
+
+    User user = users.get(userId);
+
+    if (user == null) {
+      throw new UnauthorizedResponse();
+    }
+
+    ctx.json(user);
+  }
+}
+```
+
+This class is the controller of the `auth` domain. It uses the same
+`ConcurrentMap` of users and has three methods: `login`, `logout` and `profile`.
+
+The `profile` method responds with a `401` (Unauthorized) status code if the user
+is not logged in. If logged in, it responds with a `200` (OK) status code and the
+user.
+
+#### The routes
+
+The final step is to update the `Main.java` file to define the routes of the API,
+using the controllers:
+
+```{.java}
+package ch.heigvd;
+
+import ch.heigvd.auth.AuthController;
+import ch.heigvd.users.User;
+import ch.heigvd.users.UsersController;
+import io.javalin.Javalin;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+
+public class Main {
+  public static final int PORT = 8080;
+
+  public static void main(String[] args) {
+    // This will serve as our database
+    ConcurrentMap<Integer, User> users = new ConcurrentHashMap<>();
+
+    // Controllers
+    AuthController authController = new AuthController(users);
+    UsersController usersController = new UsersController(users);
+
+    Javalin app =
+        Javalin.create(
+            config -> {
+              // Auth routes
+              config.routes.post("/login", authController::login);
+              config.routes.post("/logout", authController::logout);
+              config.routes.get("/profile", authController::profile);
+
+              // Users routes
+              config.routes.post("/users", usersController::create);
+              config.routes.get("/users", usersController::getMany);
+              config.routes.get("/users/{id}", usersController::getOne);
+              config.routes.put("/users/{id}", usersController::update);
+              config.routes.delete("/users/{id}", usersController::delete);
+            });
+
+    app.start(PORT);
+  }
+}
+```
+
+#### Use the API
+
+Run the application and open your browser at <http://localhost:8080/users>. It
+should return an empty array (`[]`).
+
+Let's create a new user using curl:
+
+```{.bash}
+# Create a new user
+curl -i \
+  -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"Emmy","lastName":"Noether","email":"emmy.noether@example.com","password":"secret"}' \
+  http://localhost:8080/users
+```
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 201 Created
+Date: Mon, 07 Dec 2026 03:59:18 GMT
+Content-Type: application/json
+Content-Length: 103
+
+{"id":1,"firstName":"Emmy","lastName":"Noether","email":"emmy.noether@example.com","password":"secret"}
+```
+
+The user has been successfully created with the ID `1` and the API returns a
+status code `201` (Created).
+
+Run the same command again, to create the same user:
+
+```{.text}
+HTTP/1.1 409 Conflict
+Date: Mon, 07 Dec 2026 03:59:18 GMT
+Content-Type: text/plain
+Content-Length: 8
+
+Conflict
+```
+
+As the user already exists, the server responds with a `409` (Conflict) status
+code.
+
+Let's create a user with a missing field:
+
+```{.bash}
+# Create a user with a missing field
+curl -i \
+  -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"Paul","lastName":"Dirac","email":"paul.dirac@example.com"}' \
+  http://localhost:8080/users
+```
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 400 Bad Request
+Date: Mon, 07 Dec 2026 03:59:18 GMT
+Content-Type: application/json
+Content-Length: 166
+
+{"REQUEST_BODY":[{"message":"Missing password","args":{},"value":{"id":null,"firstName":"Paul","lastName":"Dirac","email":"paul.dirac@example.com","password":null}}]}
+```
+
+As the password is missing, the server responds with a `400` (Bad Request) status
+code. The response body contains the error message and the request body that was
+sent by the client.
+
+Refresh the page at <http://localhost:8080/users>. You should see the user you
+have just created in an array. You can do the same with curl:
+
+```{.bash}
+# Get all users
+curl -i http://localhost:8080/users
+```
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 200 OK
+Date: Mon, 07 Dec 2026 03:59:18 GMT
+Content-Type: application/json
+Content-Length: 105
+
+[{"id":1,"firstName":"Emmy","lastName":"Noether","email":"emmy.noether@example.com","password":"secret"}]
+```
+
+::: {.callout-note}
+In a production application, the `password` field should not be returned to the
+client. In the context of this teaching unit, we accept the current
+implementation.
+:::
+
+Let's get the user we have just created (the same can be done in the browser):
+
+```{.bash}
+# Get the user with ID 1
+curl -i http://localhost:8080/users/1
+```
+
+Let's update the user using curl:
+
+```{.bash}
+# Update the user with ID 1
+curl -i \
+  -X PUT \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"Amalie","lastName":"Noether","email":"amalie.noether@example.com","password":"secret"}' \
+  http://localhost:8080/users/1
+```
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 200 OK
+Date: Mon, 07 Dec 2026 03:59:18 GMT
+Content-Type: application/json
+Content-Length: 107
+
+{"id":1,"firstName":"Amalie","lastName":"Noether","email":"amalie.noether@example.com","password":"secret"}
+```
+
+The user with the ID `1` has been successfully updated and the API returns a
+status code `200` (OK).
+
+Let's log in the user using curl:
+
+```{.bash}
+# Log in the user with email and password
+curl -i \
+  -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"email":"amalie.noether@example.com","password":"secret"}' \
+  http://localhost:8080/login
+```
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 204 No Content
+Date: Mon, 07 Dec 2026 03:59:18 GMT
+Content-Type: text/plain
+Set-Cookie: user=1; Path=/
+Expires: Thu, 01 Jan 1970 00:00:00 GMT
+
+```
+
+You can notice the `Set-Cookie` header in the response. The server has set a
+cookie with the name `user` and the value `1`.
+
+Let's use the cookie to get the current user:
+
+```{.bash}
+# Get the current user using the cookie
+curl -i --cookie user=1 http://localhost:8080/profile
+```
+
+The `--cookie` option sends a cookie with the request. A browser does this
+automatically.
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 200 OK
+Date: Mon, 07 Dec 2026 03:59:18 GMT
+Content-Type: application/json
+Content-Length: 107
+
+{"id":1,"firstName":"Amalie","lastName":"Noether","email":"amalie.noether@example.com","password":"secret"}
+```
+
+Let's get the current user without the cookie:
+
+```{.bash}
+# Get the current user without the cookie
+curl -i http://localhost:8080/profile
+```
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 401 Unauthorized
+Date: Mon, 07 Dec 2026 03:59:18 GMT
+Content-Type: text/plain
+Content-Length: 12
+
+Unauthorized
+```
+
+As the cookie is missing, the server responds with a `401` (Unauthorized) status
+code.
+
+Let's log out the user using curl:
+
+```{.bash}
+# Log out the user
+curl -i -X POST http://localhost:8080/logout
+```
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 204 No Content
+Date: Mon, 07 Dec 2026 03:59:18 GMT
+Content-Type: text/plain
+Set-Cookie: user=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT
+Expires: Thu, 01 Jan 1970 00:00:00 GMT
+
+```
+
+You can notice the `204` (No Content) status code and the `Set-Cookie` header.
+
+The header has an empty value for the cookie `user` and an expiration date in the
+past: the server asks the client to remove the cookie with the name `user`.
+
+Let's delete the user using curl:
+
+```{.bash}
+# Delete the user with ID 1
+curl -i -X DELETE http://localhost:8080/users/1
+```
+
+The output should be similar to the following:
+
+```{.text}
+HTTP/1.1 204 No Content
+Date: Mon, 07 Dec 2026 03:59:18 GMT
+Content-Type: text/plain
+
+```
+
+The user with the ID `1` has been successfully deleted and the API returns a
+status code `204` (No Content).
+
+### How to document an API
+
+As seen in [chapter 06](06-application-protocols.qmd), it is important to
+document a protocol to allow other developers to understand how to use it.
+
+Documenting an API is very important as well: as an API exposes the features of
+an application to the outside world, other developers must understand how to use
+it.
+
+The most common ways to document an API are the following:
+
+- Using the [OpenAPI Specification](https://www.openapis.org/).
+- Describing the API in a simple text file.
+
+OpenAPI is a very useful and powerful specification to document an API. It is,
+however, a bit complex to use in the context of this teaching unit with the time
+allowed (see the [Go further](#go-further) section if you want to try it).
+
+As HTTP is much more structured than other protocols, it is easy to document an
+API in a simple text file. For each endpoint, the file gives the method and the
+path, the request, the response and the status codes.
+
+Let's create a new file `API.md` at the root of the project. Here is its
+beginning, with the first endpoint:
+
+````{.markdown}
+# Users API
+
+The users API allows to manage users. It uses the HTTP protocol and the JSON
+format.
+
+The API is based on the CRUD pattern. It has the following operations:
+
+- Create a new user.
+- Get many users that you can filter by first name and/or last name.
+- Get one user by its ID.
+- Update a user.
+- Delete a user.
+
+Users are also able to login and logout. They can also access their profile to
+validate their information using a cookie.
+
+## Endpoints
+
+### Create a new user
+
+- `POST /users`
+
+Create a new user.
+
+#### Request
+
+The request body must contain a JSON object with the following properties:
+
+- `firstName` - The first name of the user.
+- `lastName` - The last name of the user.
+- `email` - The email address of the user.
+- `password` - The password of the user.
+
+#### Response
+
+The response body contains a JSON object with the following properties:
+
+- `id` - The unique identifier of the user.
+- `firstName` - The first name of the user.
+- `lastName` - The last name of the user.
+- `email` - The email address of the user.
+- `password` - The password of the user.
+
+#### Status codes
+
+- `201` (Created) - The user has been successfully created.
+- `400` (Bad Request) - The request body is invalid.
+- `409` (Conflict) - The user already exists.
+````
+
+The complete file, with the eight endpoints, is in the code examples:
+[`API.md`]({{< var examples-url >}}/blob/main/11-http-and-curl/users-api/API.md).
+
+### How to persist data
+
+In the previous example, the users are stored in a `ConcurrentHashMap`: they are
+lost when the application stops.
+
+In a production application, you would use a database to store the users
+(PostgreSQL, MySQL, MongoDB, etc.).
+
+It is possible to use a database with Javalin, but it is out of the scope of this
+teaching unit.
+
+### How to secure an API
+
+You might have noticed that the API we have just created is not secure: everyone
+can create, read, update or delete our users. The `user` cookie is not secure
+either: it only contains the ID of the user, so anyone can send `user=1` without
+logging in.
+
+Some APIs are public and do not require any authentication. However, most APIs
+are private and require authentication.
+
+Securing an API is not an easy task and is out of the scope of this teaching unit
+(see the [Go further](#go-further) section if you want to try it). You will learn
+how to secure a web application in future teaching units.
+
+In the context of this teaching unit, it is not important that the API is secure.
+It is more important to understand the basics of how to design, how to develop
+and how to document an API.
+
+## Exercises
+
+Both exercises use the users API of this chapter. Start it, then create two
+users, Emmy Noether and Paul Dirac:
+
+```{.bash}
+# Create two users
+curl -i \
+  -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"Emmy","lastName":"Noether","email":"emmy.noether@example.com","password":"secret"}' \
+  http://localhost:8080/users
+
+curl -i \
+  -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"Paul","lastName":"Dirac","email":"paul.dirac@example.com","password":"secret"}' \
+  http://localhost:8080/users
+```
+
+### Exercise 1: Predict the status code {#sec-ex1}
+
+For each of the following requests, write down the status code you expect, and
+why. Then send the request with curl and compare.
+
+1. Create a user with a body that is not valid JSON:
+
+   ```{.bash}
+   curl -i -X POST -H "Content-Type: application/json" -d '{"firstName":"Kurt"' http://localhost:8080/users
+   ```
+
+2. Get a user with an ID that is not a number:
+
+   ```{.bash}
+   curl -i http://localhost:8080/users/abc
+   ```
+
+3. Update a user that does not exist, with an incomplete body:
+
+   ```{.bash}
+   curl -i -X PUT -H "Content-Type: application/json" -d '{"firstName":"Kurt"}' http://localhost:8080/users/42
+   ```
+
+4. Log in with a wrong password:
+
+   ```{.bash}
+   curl -i -X POST -H "Content-Type: application/json" -d '{"email":"emmy.noether@example.com","password":"wrong"}' http://localhost:8080/login
+   ```
+
+5. Partially update a user:
+
+   ```{.bash}
+   curl -i -X PATCH -H "Content-Type: application/json" -d '{"firstName":"Amalie"}' http://localhost:8080/users/1
+   ```
+
+6. Delete the same user twice:
+
+   ```{.bash}
+   curl -i -X DELETE http://localhost:8080/users/1
+   curl -i -X DELETE http://localhost:8080/users/1
+   ```
+
+::: {.callout-tip collapse="true" title="Solution"}
+1. `400` (Bad Request): Javalin cannot deserialize the body
+   (`DESERIALIZATION_FAILED`).
+2. `400` (Bad Request): `pathParamAsClass` cannot convert `abc` to an `Integer`
+   (`TYPE_CONVERSION_FAILED`). The request is malformed, so the answer is `400`
+   and not `404`.
+3. `404` (Not Found): the `update` method checks that the user exists before it
+   validates the body. With an existing user, the same body gives a `400`.
+4. `401` (Unauthorized).
+5. `404` (Not Found), with the body `Endpoint PATCH /users/1 not found`: the API
+   has no route for the `PATCH` method on this path. The resource `/users/1`
+   exists, so a `405` (Method Not Allowed) would describe the situation more
+   precisely; Javalin answers `404` when no route matches.
+6. `204` (No Content), then `404` (Not Found). `DELETE` is idempotent: after one
+   request or after two, the user is deleted. The status code of the second
+   response is different, the state of the server is the same.
+:::
+
+### Exercise 2: Forge a session {#sec-ex2}
+
+Without sending any request to `/login`, get the profile of Paul Dirac.
+
+Then explain what the server should store, and what the cookie should contain, so
+that this is no longer possible.
+
+::: {.callout-tip collapse="true" title="Solution"}
+The cookie only contains the ID of the user, and Paul Dirac is the user with the
+ID `2`:
+
+```{.bash}
+curl -i --cookie user=2 http://localhost:8080/profile
+```
+
+```{.text}
+HTTP/1.1 200 OK
+Date: Mon, 07 Dec 2026 05:26:41 GMT
+Content-Type: application/json
+Content-Length: 99
+
+{"id":2,"firstName":"Paul","lastName":"Dirac","email":"paul.dirac@example.com","password":"secret"}
+```
+
+The server trusts a value that the client can choose. At the login, the server
+should generate a random token, store it with the ID of the user, and send the
+token in the cookie. For each request, the server looks for the token in what it
+has stored: a client cannot guess the token of another user. This is the session
+described in [HTTP sessions](#http-sessions).
+:::
+
+## Go further
+
+This is an optional section. Feel free to skip it if you do not have time.
+
+- Are you able to implement a simple CRUD API for another resource (e.g.,
+  products, orders, books, movies, etc.)?
+- Are you able to document the API you have just created using the OpenAPI
+  Specification? You can use the official documentation to help you:
+  <https://javalin.io/tutorials/openapi-example>.
+- Are you able to secure the API you have just created? You can use the official
+  documentation to help you: <https://javalin.io/tutorials/auth-example>.
+- Are you able to persist the sessions of the users? You can use the official
+  documentation to help you:
+  <https://javalin.io/tutorials/jetty-session-handling>.
+
+## Test your knowledge
+
+At this point, you should be able to answer the following questions:
+
+- What are HTTP methods?
+- What are HTTP status codes? How are they classified?
+- What is content negotiation?
+- What are cookies? How are they used?
+- What is an API? How to design and develop an API?
+
+## Resources
+
+- [Evolution of HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Evolution_of_HTTP)
+
+## Sources
+
+- O. Tischhauser, with the help of
+  [Claude](https://claude.com) (Anthropic).
+- Based on the
+  [HEIG-VD DAI course](https://github.com/heig-vd-dai-course/heig-vd-dai-course)
+  by L. Delafontaine and H. Louis, licensed
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
+  itself based on the original course by O. Liechti and
+  J. Ehrensberger.
