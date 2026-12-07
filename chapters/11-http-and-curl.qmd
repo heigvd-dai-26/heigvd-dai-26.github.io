@@ -330,7 +330,7 @@ data returned in JSON format, more on this later).
 
 Let's take a look at the following URL, a page of GAPS:
 
-<https://gaps.heig-vd.ch/consultation/fiches/uv/uv.php?id=6573>
+<https://gaps.heig-vd.ch/consultation/fiches/uv/uv.php?id=8177>
 
 The URL is composed of the following parts:
 
@@ -338,10 +338,11 @@ The URL is composed of the following parts:
 - The host (e.g. `gaps.heig-vd.ch`).
 - The port number (optional, e.g. `:80` for HTTP or `:443` for HTTPS).
 - The path to the resource (e.g. `/consultation/fiches/uv/uv.php`).
-- The query parameters (optional, e.g. `?id=6573`).
+- The query parameters (optional, e.g. `?id=8177`).
 
-The path can also contain path parameters (e.g. `/users/{user-id}/view`, where
-`{user-id}` is a path parameter).
+A server can define a path with path parameters (e.g. `/users/{user-id}/view`,
+where `{user-id}` is a path parameter): the client replaces `{user-id}` with a
+value.
 
 The **host** is sometimes called the **domain name** or the **fully qualified
 domain name (FQDN)**. It is composed of the following parts:
@@ -775,8 +776,9 @@ from the server.
 
 #### HTTP path parameters
 
-An HTTP request can contain path parameters. Path parameters are used to send
-data to the server such as identifiers.
+A path parameter is a named part of a path, defined on the server side: the route
+`/users/{user-id}` matches every path made of `/users/` followed by a value. Path
+parameters are used to send data to the server such as identifiers.
 
 An example of a path parameter is the following:
 
@@ -790,7 +792,9 @@ With a value:
 /users/123
 ```
 
-In this example, the path parameter is `{user-id}` and its value is `123`.
+The request on `/users/123` matches the route: the server reads `123` as the
+value of the path parameter `user-id`. In the URL itself, `123` is an ordinary
+part of the path.
 
 Let's update the `Main.java` file to demonstrate this by adding a new route with
 a path parameter, in the configuration block:
@@ -1150,6 +1154,20 @@ By default, curl sends the header `Accept: */*`: it accepts any media type. The
 code of this demo is very simple and only looks for the names `text/html` and
 `text/plain` in the header. As it finds none of them, the server responds with a
 `406` (Not Acceptable) status code.
+
+::: {.callout-note}
+This demo is simpler than the HTTP specification on two points:
+
+- A request without an `Accept` header means that the client accepts any media
+  type. A server that follows the specification responds with a representation of
+  its choice; the demo responds with `400`.
+- `*/*` means "any media type". A server that follows the specification also
+  responds with a representation of its choice; the demo responds with `406`.
+
+The `406` (Not Acceptable) status code is for the case where the server has none
+of the media types accepted by the client, for example
+`Accept: application/json` on this demo.
+:::
 
 Let's specify the `Accept` header to tell the server that we accept the media
 type `text/plain`:

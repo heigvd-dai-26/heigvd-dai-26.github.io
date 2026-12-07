@@ -103,7 +103,7 @@ same.
 - An **endpoint** or a **route** is a resource plus a method.
 
 ```{.text}
-https://gaps.heig-vd.ch/consultation/fiches/uv/uv.php?id=6573
+https://gaps.heig-vd.ch/consultation/fiches/uv/uv.php?id=8177
 ```
 
 ::: {style="font-size: 0.85em"}
@@ -111,7 +111,7 @@ https://gaps.heig-vd.ch/consultation/fiches/uv/uv.php?id=6573
 - Host: `gaps.heig-vd.ch`.
 - Port: `:80` or `:443` (optional).
 - Path: `/consultation/fiches/uv/uv.php`.
-- Query parameters: `?id=6573`.
+- Query parameters: `?id=8177`.
 :::
 
 ## URL encoding
@@ -205,20 +205,20 @@ Grouped by categories:
 
 These elements are used to pass data to the server.
 
-- Path parameters and query parameters are part of the URL.
+- The values of the path parameters and the query parameters are in the URL.
 - The body comes after the headers of the HTTP request or response.
 
 ## HTTP path parameters
 
-An example of a path parameter is the following:
+The server defines a route with a named part:
 
 ```{.text}
 /users/{user-id}
 ```
 
-The `{user-id}` part is a path parameter.
-
-With a value: `/users/123`, where `123` is the user ID.
+- `{user-id}` is a path parameter.
+- A request on `/users/123` matches the route: `123` is the value of `user-id`.
+- In the URL, `123` is an ordinary part of the path.
 
 ## HTTP query parameters
 
@@ -231,6 +231,7 @@ An example of query parameters is the following:
 - The `?` character separates the path from the query parameters.
 - The `&` character separates the query parameters.
 - Each query parameter is composed of a key and a value.
+- Query parameters are part of the URL: the server does not have to declare them.
 
 ## HTTP body
 
@@ -415,12 +416,12 @@ Example of a JSON document:
 
 ## Simple APIs with CRUD operations (1/2)
 
-CRUD stands for:
+In a web API, each CRUD operation is matched to an HTTP method:
 
-- **C**reate
-- **R**ead
-- **U**pdate
-- **D**elete
+- **C**reate: `POST`
+- **R**ead: `GET`
+- **U**pdate: `PUT` or `PATCH`
+- **D**elete: `DELETE`
 
 CRUD APIs are used to manage data.
 
