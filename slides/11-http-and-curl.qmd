@@ -20,7 +20,7 @@ subtitle: "DAI · Chapter 11"
 - You will see larger frameworks like [Quarkus](https://quarkus.io/) or
   [Spring Boot](https://spring.io/projects/spring-boot) in future teaching units.
 
-# Prepare and setup your environment
+# Tools
 
 ## curl
 

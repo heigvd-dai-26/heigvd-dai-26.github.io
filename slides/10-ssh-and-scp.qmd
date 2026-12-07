@@ -15,17 +15,18 @@ subtitle: "DAI · Chapter 10"
 
 ## A quick reminder about security
 
-:::: {.columns}
-::: {.column width="50%"}
 - A secure protocol ensures the confidentiality and the integrity of the data
   exchanged.
 - Most secure protocols rely on cryptography.
 - Cryptography is based on algorithms and keys.
-:::
-::: {.column width="50%"}
-![](../chapters/images/10-ssh-and-scp/public-private-keys.svg){.nostretch height="510"}
-:::
-::::
+
+## Encrypting with a key pair
+
+![](../chapters/images/10-ssh-and-scp/public-key-encryption.svg){.nostretch height="540" fig-alt="Alice encrypts a message with Bob's public key; Bob decrypts it with his private key"}
+
+## Signing with a key pair
+
+![](../chapters/images/10-ssh-and-scp/digital-signature.svg){.nostretch height="480" fig-alt="Bob signs a message with his private key; Alice verifies the signature with Bob's public key"}
 
 # SSH
 
@@ -40,21 +41,20 @@ subtitle: "DAI · Chapter 10"
 
 ## An SSH connection
 
-::::::: {.columns}
-::: {.column width="45%"}
-::::: {style="font-size: 0.8em"}
 - A **key exchange** gives session keys that encrypt the connection.
 - The server proves its identity with its **host key**.
 - The client proves its identity with a **signature** made with its private
   key.
 - The public key of the user is already on the server, in
   `~/.ssh/authorized_keys`.
-:::::
-:::
-::: {.column width="55%"}
-![](../chapters/images/10-ssh-and-scp/ssh-connection.svg){.nostretch height="520"}
-:::
-:::::::
+
+## An SSH connection: authentication
+
+![](../chapters/images/10-ssh-and-scp/ssh-connection-authentication.svg){.nostretch height="550" fig-alt="The SSH client and the SSH server exchange keys, then the client authenticates with a signature"}
+
+## An SSH connection: a command
+
+![](../chapters/images/10-ssh-and-scp/ssh-connection-command.svg){.nostretch height="330" fig-alt="The user types a command, the SSH client sends it, the SSH server executes it and sends the output back"}
 
 ## SSH key algorithms
 
@@ -111,7 +111,7 @@ SHA256:wl8lerJm0c5u4yXHFY7KaSGXELljNBU4EPGak1vsLrc noether@laptop
 - Can be used to transfer files between two remote servers as well.
 
 ```{.bash}
-scp local.txt <username>@<vm address>:~/local.txt
+scp local.txt <username>@<remote host>:~/local.txt
 ```
 
 # Questions?

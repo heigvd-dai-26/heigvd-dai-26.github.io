@@ -1,0 +1,22 @@
+@startuml digital-signature
+skinparam maxMessageSize 600
+skinparam noteTextAlignment center
+skinparam sequenceMessageAlign direction
+skinparam wrapWidth 600
+hide footbox
+!pragma teoz true
+
+actor "Alice" as alice
+actor "Bob" as bob
+
+autonumber 9
+
+note over alice, bob: Bob digitally signs a message.\nEveryone can verify the signature.
+
+bob -> bob: Sign a message using Bob's private key
+bob -> alice: Send the message and its signature to Alice
+alice -> bob: Request Bob's public key
+bob --> alice: Bob's public key
+alice -> alice: Verify the signature using Bob's public key
+alice -> alice: Alice knows the holder of Bob's private key signed the message
+@enduml

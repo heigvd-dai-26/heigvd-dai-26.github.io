@@ -1,0 +1,32 @@
+@startuml ssh-connection-authentication
+skinparam maxMessageSize 600
+skinparam noteTextAlignment center
+skinparam sequenceMessageAlign direction
+skinparam wrapWidth 600
+hide footbox
+!pragma teoz true
+
+actor "User" as user
+participant "SSH client" as client
+participant "SSH server" as server
+
+autonumber
+
+user -> client: Start an SSH session
+client -> server: Open a TCP connection (port 22)
+
+note over client, server: Key exchange
+
+client <-> server: Compute the shared session keys
+server --> client: Host public key and signature
+client -> client: Verify the signature, compare the host key with ""known_hosts""
+
+note over client, server: Everything that follows is encrypted with the session keys.
+
+client -> server: Offer the user's public key
+server -> server: Look for the key in ""authorized_keys""
+server --> client: Public key accepted
+client -> server: Signature made with the private key
+server -> server: Verify the signature with the public key
+server --> client: Authentication successful
+@enduml
