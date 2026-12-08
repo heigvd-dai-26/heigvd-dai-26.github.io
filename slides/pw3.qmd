@@ -1,0 +1,145 @@
+---
+title: "Practical work 3"
+subtitle: "DAI · A web application deployed on a virtual machine"
+---
+
+## Objectives
+
+- A **web application**, in a group: an HTTP **API you define**, built
+  with Javalin.
+- You choose what it does: a shopping list, tasks, notes…
+- At least **two resources** with CRUD operations, data **in memory**.
+- Packaged with **Docker**, published on GitHub Container Registry.
+- **Deployed on a virtual machine** behind **Traefik**, with a
+  **domain name** and **HTTPS**.
+
+## Demo: the drinks of a hot wine stand
+
+::: {style="font-size: 0.75em"}
+```{.bash code-line-numbers="false"}
+curl -X POST -H "Content-Type: application/json" \
+  -d '{"name":"Hot wine","description":"Hot wine with spices","price":3.0}' \
+  https://heigvd-dai-26.ddnsfree.com/drinks
+```
+
+```{.json code-line-numbers="false"}
+{"id":1,"name":"Hot wine","description":"Hot wine with spices","price":3.0}
+```
+
+```{.bash code-line-numbers="false"}
+curl "https://heigvd-dai-26.ddnsfree.com/drinks?price=2.0"
+```
+
+```{.json code-line-numbers="false"}
+[{"id":2,"name":"Christmas tea","description":"Warm tea","price":2.0}]
+```
+
+```{.bash code-line-numbers="false"}
+curl -i -X DELETE https://heigvd-dai-26.ddnsfree.com/drinks/1
+```
+
+```{.text code-line-numbers="false"}
+HTTP/2 204
+```
+:::
+
+## Your virtual machine
+
+::: {style="font-size: 0.85em"}
+- One virtual machine of the school **per group**: you receive its
+  addresses and the password of `heiguser` by email.
+- **SSH** on the **internal address**, through the **VPN** of the
+  school.
+- **HTTP** and **HTTPS** on the **external address**, from the Internet.
+- Five failed logins in ten minutes: SSH refuses your address for ten
+  minutes.
+- **Never stop** the virtual machine, and do not change the password.
+- Add the **public key of the teaching staff**, as in the SSH & SCP
+  chapter.
+:::
+
+## Known issue
+
+- From the network of the school and through the VPN, the external
+  address does not answer on the HTTP and HTTPS ports.
+- The IT department of the school is working on it.
+- Until it is solved, test from another network (mobile data for
+  example), or tell curl to use the internal address:
+
+::: {style="font-size: 0.7em"}
+```{.bash code-line-numbers="false"}
+curl --resolve <domain name>:443:<internal address> https://<domain name>/
+```
+:::
+
+## Groups and idea
+
+- **Two to three** students. No partner? We assign you one.
+- Open a **GitHub Discussion**, category *Show and tell*, with your
+  group and your idea, **before the next course**.
+- We may ask you to change the scope if it is too small or too large.
+
+## Grading
+
+- 26 criteria, each **0**, **0.1** or **0.2**; grade = points + 1, **6
+  maximum**.
+
+::: {style="font-size: 0.72em"}
+| Category | Criteria |
+|----------|---------:|
+| SSH and SCP | 2 |
+| Docker and Docker Compose | 4 |
+| HTTP and curl | 6 |
+| Java network concurrency | 1 |
+| Web infrastructures | 7 |
+| Caching and performance | 2 |
+| Presentation | 4 |
+:::
+
+- The full grid is on the [practical work page](../practical-work/pw3.qmd).
+
+## Rules
+
+- Everyone contributes, and everyone can explain the whole project.
+- Only the **HTTP/HTTPS** protocols, with **Javalin**.
+- The good practices of the previous practical works continue, and it
+  **builds from a fresh clone**.
+- State your sources, AI included. Copying another group: grade **1**.
+- Each rule broken costs up to **1 point**.
+
+## Submission and presentations
+
+- Update your Discussion with the **repository link and the commit
+  hash**. Each day late costs **1 point**.
+
+::: {style="font-size: 0.85em"}
+| | Due | Presentations |
+|---|---|---|
+| DAI-TIC-A | Tuesday 19.01, 23:59 | Wednesday 20.01 |
+| DAI-TIC-C | Monday 18.01, 23:59 | Tuesday 19.01 |
+:::
+
+- **8 minutes** per group: the web application deployed on your virtual
+  machine, with an error case, and what you created, why and how.
+
+## Tips
+
+- **Keep it simple**: a small API, well documented, with its errors
+  handled, beats an ambitious one that half works.
+- GitHub Container Registry packages start **private**: make yours
+  public.
+- Keep the `letsencrypt` directory of Traefik: it holds your
+  certificates.
+- Ask us to test the SSH access before the deadline.
+
+## Credits
+
+::: {style="font-size: 0.7em"}
+- O. Tischhauser, with the help of
+  [Claude](https://claude.com) (Anthropic).
+- Based on the
+  [HEIG-VD DAI course](https://github.com/heig-vd-dai-course/heig-vd-dai-course)
+  by L. Delafontaine and H. Louis, licensed
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as is
+  this deck.
+:::
