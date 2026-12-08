@@ -425,6 +425,10 @@ certificates it issues per week for the same domain name.
 :::
 
 ::: {.callout-tip collapse="true" title="The Traefik dashboard"}
+The virtual machine has a single domain name: the Traefik dashboard is
+served under the `/traefik` path, and your web application under all the
+other paths.
+
 The Traefik dashboard is read-only. In this practical work, it is
 accessible without a password.
 :::
