@@ -7,6 +7,14 @@ Important changes and corrected errors, newest first.
 If you read a chapter before the date of an entry, make sure you check
 the corrections.
 
+## 8 December 2026
+
+[Chapter 10](chapters/10-ssh-and-scp.qmd), SSH & SCP:
+
+- Correction: each group adds the public key of the teaching staff to its
+  virtual machine, as shown in the section
+  [Add the teaching staff's public key to the virtual machine](chapters/10-ssh-and-scp.qmd#add-the-teaching-staffs-public-key-to-the-virtual-machine).
+
 ## 16 November 2026
 
 [Chapter 08](chapters/08-tcp-and-udp.qmd), TCP & UDP programming, part 2:

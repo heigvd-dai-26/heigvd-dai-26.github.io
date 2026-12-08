@@ -469,25 +469,61 @@ The `remote.txt` file is now in the current directory of the local machine:
 cat remote.txt
 ```
 
-### The teaching staff's public key
+### Add the teaching staff's public key to the virtual machine
 
-The public key of the teaching staff is already in the `~/.ssh/authorized_keys`
-file of the virtual machine. It allows the teaching staff to connect to the
-virtual machine with SSH, to help you if needed and to grade your work.
+In this section, you will add the teaching staff's public key to the virtual
+machine. This will allow the teaching staff to connect to the virtual machine
+with SSH, to help you if needed and to grade your work.
 
-On the virtual machine, display the file:
+The teaching staff's public key is the following:
+
+```{.text}
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINetNcjDfe41ASo23oezk/rm4lgfHs0FkwbUyJwhXddj heigvd-dai-teaching-staff
+```
+
+You can add the public key to the `~/.ssh/authorized_keys` file of the user on
+the virtual machine using the following command:
+
+```{.bash}
+# Store the teaching staff's public key in a variable
+export TEACHING_STAFF_SSH_PUBLIC_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINetNcjDfe41ASo23oezk/rm4lgfHs0FkwbUyJwhXddj heigvd-dai-teaching-staff"
+
+# Add the teaching staff's public key to the authorized_keys file
+echo "${TEACHING_STAFF_SSH_PUBLIC_KEY}" | ssh <username>@<vm address> "cat >> ~/.ssh/authorized_keys"
+```
+
+::: {.callout-important}
+This command must be run from the local machine.
+:::
+
+SSH can be used to execute a command on a remote machine. In this case, the
+`cat` command is executed on the remote machine to append the public key to the
+`~/.ssh/authorized_keys` file.
+
+As mentioned before, the public key can be shared with anyone. The private key
+must be kept secret.
+
+By executing the command above, you are allowing the teaching staff to connect
+to the virtual machine with the private key associated with the public key.
+
+::: {.callout-tip}
+You can also add the public key to the `~/.ssh/authorized_keys` file
+automatically with the help of the
+[`ssh-copy-id`](https://man7.org/linux/man-pages/man1/ssh-copy-id.1.html)
+command. You must however have the private key associated with the public key
+to use this command. This is why you had to do it manually in this case.
+:::
+
+On the virtual machine, you can check the `~/.ssh/authorized_keys` file to
+verify that the public key has been added to the file:
 
 ```{.bash}
 # Display the authorized public keys
 cat ~/.ssh/authorized_keys
 ```
 
-It contains one line per public key: the one of the teaching staff, ending with
-`heigvd-dai-teaching-staff`, and the ones of the members of your group. Keep the
-line of the teaching staff.
-
-As mentioned before, the public key can be shared with anyone. The private key
-must be kept secret.
+It contains one line per public key: the ones of the members of your group and
+the one of the teaching staff, ending with `heigvd-dai-teaching-staff`.
 
 If you ever need to revoke a public key, you can remove it from the
 `~/.ssh/authorized_keys` file with the help of an editor such as Vi/Vim or Nano

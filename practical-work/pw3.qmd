@@ -1,29 +1,447 @@
 ---
-title: "Practical work 3: Web application deployed to the cloud"
+title: "Practical work 3: a web application deployed on a virtual machine"
 ---
 
 ::: {.callout-warning}
-Work in progress: subject, milestones and grading rubric will be
-published before the practical work starts.
+Draft: the subject and the grading criteria may still change slightly
+before the kickoff.
 :::
 
 ## Overview
 
-Build, in groups, an HTTP API with Javalin and deploy it to a cloud
-virtual machine behind a reverse proxy, with a domain name and HTTPS.
+Web applications are accessible from anywhere in the world. You can
+access them from your computer, your smartphone, your tablet, etc. using
+a web browser, a mobile application or even a command line tool.
 
-Covers chapters: SSH & SCP · HTTP & curl · Web infrastructures · Caching &
-performance.
+In this practical work, you create, in a group, a web application that
+uses the HTTP protocol.
 
-## Milestones
+The web application is defined by an application programming interface
+(API) and is deployed on a virtual machine (a server). The application
+is accessible from the Internet using a domain name.
 
-| Session | Goal |
-|---------|------|
-| 1 | *TBD* |
-| 2 | *TBD* |
-| 3 | *TBD* |
-| 4 | *TBD* (final submission) |
+You can interact with the web application using your web browser and/or
+a command line tool such as curl.
+
+**You define the API.** Feel free to be creative! For example, a web
+application to manage your shopping list, your tasks, your notes, etc.
+If you do not have any idea, come to see us.
+
+This practical work puts into practice the
+[SSH & SCP](../chapters/10-ssh-and-scp.qmd) and
+[HTTP & curl](../chapters/11-http-and-curl.qmd) chapters, and the Web
+infrastructures and Caching & performance chapters. The application is
+packaged and published with Docker, as in
+[chapter 05](../chapters/05-docker.qmd).
+
+## Objectives
+
+- Access a virtual machine with SSH.
+- Install Docker and Docker Compose on the virtual machine.
+- Define some Docker Compose files to run the web application with a
+  reverse proxy (Traefik).
+- Deploy a simple CRUD API on the virtual machine.
+- Access the CRUD API from a domain name with HTTPS (Let's Encrypt).
+- Explain your work.
+
+## Demo
+
+A demo, shown at the kickoff, gives an idea of a finished practical
+work: an API to manage the drinks and the schedules of a hot wine
+stand. It is accessible at <https://heigvd-dai-26.ddnsfree.com>.
+
+Create a few drinks:
+
+```{.bash}
+# Hot wine
+curl -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Hot wine","description":"Hot wine with spices","price":3.0}' \
+  https://heigvd-dai-26.ddnsfree.com/drinks
+
+# Christmas tea
+curl -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Christmas tea","description":"Warm tea","price":2.0}' \
+  https://heigvd-dai-26.ddnsfree.com/drinks
+```
+
+Get the list of drinks:
+
+```{.bash}
+curl https://heigvd-dai-26.ddnsfree.com/drinks
+```
+
+```{.json}
+[{"id":1,"name":"Hot wine","description":"Hot wine with spices","price":3.0},{"id":2,"name":"Christmas tea","description":"Warm tea","price":2.0}]
+```
+
+Filter the drinks with a price equal to 2.0 CHF:
+
+```{.bash}
+curl "https://heigvd-dai-26.ddnsfree.com/drinks?price=2.0"
+```
+
+```{.json}
+[{"id":2,"name":"Christmas tea","description":"Warm tea","price":2.0}]
+```
+
+Get a specific drink:
+
+```{.bash}
+curl https://heigvd-dai-26.ddnsfree.com/drinks/1
+```
+
+```{.json}
+{"id":1,"name":"Hot wine","description":"Hot wine with spices","price":3.0}
+```
+
+Update a drink:
+
+```{.bash}
+curl -X PUT \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Hot wine","description":"Nice hot wine","price":3.0}' \
+  https://heigvd-dai-26.ddnsfree.com/drinks/1
+```
+
+```{.json}
+{"id":1,"name":"Hot wine","description":"Nice hot wine","price":3.0}
+```
+
+Add another drink with the same name:
+
+```{.bash}
+curl -i -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Christmas tea","description":"Another tea","price":2.0}' \
+  https://heigvd-dai-26.ddnsfree.com/drinks
+```
+
+```{.text}
+HTTP/2 409
+content-type: text/plain
+date: Tue, 08 Dec 2026 10:40:26 GMT
+content-length: 8
+
+Conflict
+```
+
+It leads to a `409` (Conflict) status code, as the names are unique.
+
+Delete a drink:
+
+```{.bash}
+curl -i -X DELETE https://heigvd-dai-26.ddnsfree.com/drinks/1
+```
+
+```{.text}
+HTTP/2 204
+content-type: text/plain
+date: Tue, 08 Dec 2026 10:40:26 GMT
+
+```
+
+No content, as the server returns a `204` (No Content) status code.
+
+Get the schedules of the stand:
+
+```{.bash}
+curl https://heigvd-dai-26.ddnsfree.com/schedules
+```
+
+```{.json}
+[{"id":0,"day":"MONDAY","start":[10,0],"end":[18,0]},{"id":1,"day":"TUESDAY","start":[10,0],"end":[18,0]},{"id":2,"day":"WEDNESDAY","start":[10,0],"end":[18,0]},{"id":3,"day":"THURSDAY","start":[10,0],"end":[22,0]},{"id":4,"day":"FRIDAY","start":[10,0],"end":[18,0]}]
+```
+
+## Groups
+
+You work in groups of **two to three** students. You choose your
+partners. If you have no partner, we assign you one.
+
+To announce your group, open a **GitHub Discussion** in the
+[course organization]({{< var discussions-url >}}), category *Show and
+tell*, with:
+
+- **Title**: `[DAI {{< var year >}} Class <A or C>] PW3 - <first name> <last name>, …`
+- **Description**: a few lines about what your web application will do.
+
+::: {.callout-important}
+Do this before the next course, even if your idea is not final. We
+use it to plan the presentations, and to tell you early if the scope is
+too small or too large.
+:::
+
+## Your virtual machine
+
+Each group receives one virtual machine of the school, by email: its
+internal address, its external address, and the password of the user
+`heiguser`. The [SSH & SCP](../chapters/10-ssh-and-scp.qmd#practical-content)
+chapter shows how to connect to it and how to prepare it.
+
+- **SSH** (port 22) is reached on the **internal address**, through the
+  VPN of the school. The VPN is needed in the school as well.
+- **HTTP** (port 80) and **HTTPS** (port 443) are reached on the
+  **external address**, from anywhere on the Internet.
+- After five failed logins in ten minutes, the virtual machine refuses
+  the SSH connections from your address for ten minutes
+  (`Connection refused`). Wait, then connect again.
+
+::: {.callout-warning title="Known issue"}
+From the network of the school and through the VPN, the external
+address does not answer on the HTTP and HTTPS ports. The IT department
+of the school is working on it.
+
+Until it is solved, test your web application from another network
+(mobile data for example), or tell curl to use the internal address:
+
+```{.bash}
+# Send the request for the domain name to the internal address
+curl --resolve <domain name>:443:<internal address> https://<domain name>/
+```
+:::
+
+::: {.callout-important}
+- Never stop the virtual machine: you cannot start it again yourself.
+  `sudo reboot` is fine.
+- Do not change the password of `heiguser`.
+- Add the public key of the teaching staff to the virtual machine, as
+  in the
+  [SSH & SCP](../chapters/10-ssh-and-scp.qmd#add-the-teaching-staffs-public-key-to-the-virtual-machine)
+  chapter, and keep it there until you have received your grade.
+:::
+
+## What your application must do
+
+- Offer an **API you define**, over HTTP/HTTPS only, built with
+  [Javalin](https://javalin.io).
+- Offer at least **two resources** on which to operate CRUD operations
+  (`/users` and `/products` for example).
+- Keep its data **in memory**, in data structures that are safe under
+  concurrent accesses.
+- Be **packaged with Docker**, published on GitHub Container Registry,
+  and **deployed on your virtual machine** with Docker Compose, behind
+  Traefik.
+- Be accessible from the Internet with a **domain name** and **HTTPS**.
+- Be **slightly more than the course examples**, and slightly different.
+  No need to shoot for the moon.
+
+## Submission
+
+Your work is due:
+
+- DAI-TIC-A: **Tuesday 19.01, 23:59**.
+- DAI-TIC-C: **Monday 18.01, 23:59**.
+
+Update the Discussion you opened at the start with:
+
+- the link to your repository,
+- the **commit hash** you want us to grade.
+
+The penalties are in the [Rules](#rules).
+
+## Presentations
+
+- DAI-TIC-A: **Wednesday 20.01**.
+- DAI-TIC-C: **Tuesday 19.01**.
+
+Each group has **8 minutes** to present its web application. Come 5
+minutes before your slot, with your computer. A video projector is
+available.
+
+You are free to present as you like, but:
+
+- show the web application **deployed on your virtual machine**,
+  including an error case.
+- explain **what** you created, **why** and **how**, not every line of
+  code.
+- everyone speaks, and everyone can answer questions about the code.
+
+The timeslots are published here once the groups are known.
 
 ## Grading
 
-*Rubric TBD.*
+Each criterion is worth:
+
+- **0 point**: missing, off topic, or showing very little understanding.
+- **0.1 point**: partially there, unclear or incomplete.
+- **0.2 point**: complete, correct, and showing a clear understanding.
+
+Final grade: 26 criteria × 0.2 = 5.2 points, + 1, limited to
+**6 maximum**.
+
+| Category | Criteria | Points |
+|----------|----------|-------:|
+| 1. SSH and SCP | 1 to 2 | 0.4 |
+| 2. Docker and Docker Compose | 3 to 6 | 0.8 |
+| 3. HTTP and curl | 7 to 12 | 1.2 |
+| 4. Java network concurrency | 13 | 0.2 |
+| 5. Web infrastructures | 14 to 20 | 1.4 |
+| 6. Caching and performance | 21 to 22 | 0.4 |
+| 7. Presentation | 23 to 26 | 0.8 |
+
+The good practices of the previous practical works (Git, GitHub,
+README, Maven, Docker) are expected, and missing ones cost points: see
+the [Rules](#rules).
+
+### Category 1: SSH and SCP
+
+| # | Criterion | Points |
+|---|-----------|-------:|
+| 1 | You and the teaching staff can access the virtual machine without a password using an SSH key.[^cannot-access-vm] | 0.2 |
+| 2 | The virtual machine has the Docker Compose files of your project to be able to run it (via SCP or a cloned repository (HTTPS) is fine).[^cannot-access-vm] | 0.2 |
+
+### Category 2: Docker and Docker Compose
+
+| # | Criterion | Points |
+|---|-----------|-------:|
+| 3 | Docker Engine and the Docker Compose plugin are correctly installed on the virtual machine, from the APT repository of Docker.[^cannot-access-vm] | 0.2 |
+| 4 | Docker can be run without the need to use `sudo`.[^cannot-access-vm] | 0.2 |
+| 5 | The Docker applications (Traefik and your web application) are split into multiple directories and share a common network. | 0.2 |
+| 6 | The Docker Compose files are correctly defined to run Traefik and your web application using the image from GitHub Container Registry. | 0.2 |
+
+### Category 3: HTTP and curl
+
+| # | Criterion | Points |
+|---|-----------|-------:|
+| 7 | The README (or repository) contains the application programming interface (API) that describes the web application. | 0.2 |
+| 8 | The web application uses at least the following HTTP methods: `GET`, `POST`, `PATCH`/`PUT` (choose one of the two) and `DELETE`. | 0.2 |
+| 9 | The status codes returned by the web application are consistent and reflect the HTTP methods. | 0.2 |
+| 10 | The web application uses at least one query parameter. | 0.2 |
+| 11 | The web application offers at least two resources on which to operate CRUD operations (`/users` and `/products` for example). | 0.2 |
+| 12 | The README explains how to use your web application with **explicit examples using curl**, with their outputs, to demonstrate how to interact with your web application **deployed on the Internet**. | 0.2 |
+
+### Category 4: Java network concurrency
+
+| # | Criterion | Points |
+|---|-----------|-------:|
+| 13 | The data structures used in the web application are safe under concurrent accesses. | 0.2 |
+
+### Category 5: Web infrastructures
+
+| # | Criterion | Points |
+|---|-----------|-------:|
+| 14 | The README (or repository) contains instructions, or a link to them, on how to configure the virtual machine. | 0.2 |
+| 15 | The README (or repository) contains instructions, or a link to them, on how to configure the DNS zone to access your web application. | 0.2 |
+| 16 | The README (or repository) contains a list of your DNS records (screenshot or text) for validation purposes. | 0.2 |
+| 17 | The README (or repository) contains instructions on how to deploy, run and access the web applications with Docker Compose. | 0.2 |
+| 18 | At least Traefik and your web application are deployed on the virtual machine. | 0.2 |
+| 19 | The web applications (the Traefik dashboard and your own application) are accessible using a domain name and/or subdomain names. | 0.2 |
+| 20 | The web applications (the Traefik dashboard and your own application) use automatic HTTPS/TLS certificate generation with Let's Encrypt. | 0.2 |
+
+### Category 6: Caching and performance
+
+| # | Criterion | Points |
+|---|-----------|-------:|
+| 21 | The requests on the relevant endpoints are cached to improve performance until the data changes. | 0.2 |
+| 22 | The caching strategy is explained in the README (or repository). | 0.2 |
+
+### Category 7: Presentation
+
+| # | Criterion | Points |
+|---|-----------|-------:|
+| 23 | The presentation is clear and well prepared. | 0.2 |
+| 24 | The application is presented so the teaching staff can understand what you created, why and how. | 0.2 |
+| 25 | The demo shows the web application deployed on the virtual machine, including an error case. | 0.2 |
+| 26 | Everyone speaks during the presentation. | 0.2 |
+
+## Rules
+
+Your practical work must respect the following rules.
+
+**The team**
+
+- Everyone contributes to the project, and the history shows it.
+- Everyone can explain the whole project in detail if we ask, not only
+  the part they wrote.
+
+**The project**
+
+- A GitHub Discussion is opened **before the next course**, so that we
+  can validate your idea.
+- The web application uses only the **HTTP/HTTPS** protocols.
+- The web application uses the **Javalin** dependency to create the
+  API.
+- The application does **slightly more, and something slightly
+  different**, than the examples shown in the course.
+- The good practices of the previous practical works continue: issues,
+  reviewed pull requests, descriptive and signed commits, the Maven
+  wrapper, a clean `.gitignore`, and a README that explains how to
+  build and run the application.
+- The application **builds and runs from a fresh clone**, with
+  `./mvnw clean package`, on a machine that is not yours. What we cannot
+  build, we cannot grade.
+
+**The submission**
+
+- The Discussion is updated with the **repository link and the commit
+  hash** before the deadline. We grade that commit, not what comes
+  after it.
+- If the repository is **private**, the teaching staff are
+  collaborators. If we cannot open it at the deadline, the work counts
+  as not submitted.
+- Every started day of delay costs **1 point**.
+
+**Honesty**
+
+- State your sources: code from the internet, code generated by an AI
+  tool, ideas taken elsewhere. Say what you used them for. See the
+  [AI principles](../resources.qmd).
+- Copying the code of another group gives a grade of **1** to everyone
+  involved.
+
+::: {.callout-caution}
+These rules are not decoration. Not respecting one of them costs up to
+**1 point** on the final grade, and several of them can add up.
+:::
+
+## Grades and feedback
+
+Your grade goes into GAPS, and you receive an email with a comment for
+each criterion, a general comment on your work, and the grade. If
+anything is unclear, ask us.
+
+## Tips
+
+::: {.callout-tip collapse="true" title="Keep it simple"}
+Remember the Unix philosophy and the KISS principle: *keep it simple,
+silly*. A small API, well documented, with its errors handled, is worth
+more here than an ambitious one that half works.
+:::
+
+::: {.callout-tip collapse="true" title="Make your image public"}
+A package pushed to GitHub Container Registry starts **private**. Make
+it public as in
+[chapter 05](../chapters/05-docker.qmd#publishing-to-the-github-container-registry):
+**Package settings** > **Danger Zone** > **Change visibility** >
+**Public**.
+:::
+
+::: {.callout-tip collapse="true" title="Keep your certificates"}
+Traefik stores the certificates it obtains in its `letsencrypt`
+directory. Keep this directory: Let's Encrypt limits the number of
+certificates it issues per week for the same domain name.
+:::
+
+::: {.callout-tip collapse="true" title="The Traefik dashboard"}
+The Traefik dashboard is read-only. In this practical work, it is
+accessible without a password.
+:::
+
+::: {.callout-tip collapse="true" title="Ask us to test the SSH access"}
+Feel free to ask us to test the SSH access to your virtual machine
+before the deadline.
+:::
+
+## Sources
+
+- O. Tischhauser, with the help of
+  [Claude](https://claude.com) (Anthropic).
+- Based on the
+  [HEIG-VD DAI course](https://github.com/heig-vd-dai-course/heig-vd-dai-course)
+  by L. Delafontaine and H. Louis, licensed
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+[^cannot-access-vm]: If the teaching staff cannot access your virtual
+    machine, some other criteria of the grading grid might not be graded
+    as we will not be able to check them.
