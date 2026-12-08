@@ -189,20 +189,6 @@ chapter shows how to connect to it and how to prepare it.
   the SSH connections from your address for ten minutes
   (`Connection refused`). Wait, then connect again.
 
-::: {.callout-warning title="Known issue"}
-From the network of the school and through the VPN, the external
-address does not answer on the HTTP and HTTPS ports. The IT department
-of the school is working on it.
-
-Until it is solved, test your web application from another network
-(mobile data for example), or tell curl to use the internal address:
-
-```{.bash}
-# Send the request for the domain name to the internal address
-curl --resolve <domain name>:443:<internal address> https://<domain name>/
-```
-:::
-
 ::: {.callout-important}
 - Never stop the virtual machine: you cannot start it again yourself.
   `sudo reboot` is fine.

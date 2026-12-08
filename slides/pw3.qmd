@@ -58,20 +58,6 @@ HTTP/2 204
   chapter.
 :::
 
-## Known issue
-
-- From the network of the school and through the VPN, the external
-  address does not answer on the HTTP and HTTPS ports.
-- The IT department of the school is working on it.
-- Until it is solved, test from another network (mobile data for
-  example), or tell curl to use the internal address:
-
-::: {style="font-size: 0.7em"}
-```{.bash code-line-numbers="false"}
-curl --resolve <domain name>:443:<internal address> https://<domain name>/
-```
-:::
-
 ## Groups and idea
 
 - **Two to three** students. No partner? We assign you one.
