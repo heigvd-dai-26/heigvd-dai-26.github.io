@@ -81,7 +81,7 @@ curl --resolve <domain name>:443:<internal address> https://<domain name>/
 
 ## Grading
 
-- 26 criteria, each **0**, **0.1** or **0.2**; grade = points + 1, **6
+- 25 criteria, each **0**, **0.1** or **0.2**; grade = points + 1, **6
   maximum**.
 
 ::: {style="font-size: 0.72em"}
@@ -91,7 +91,7 @@ curl --resolve <domain name>:443:<internal address> https://<domain name>/
 | Docker and Docker Compose | 4 |
 | HTTP and curl | 6 |
 | Java network concurrency | 1 |
-| Web infrastructures | 7 |
+| Web infrastructures | 6 |
 | Caching and performance | 2 |
 | Presentation | 4 |
 :::

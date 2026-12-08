@@ -224,7 +224,8 @@ curl --resolve <domain name>:443:<internal address> https://<domain name>/
 - Be **packaged with Docker**, published on GitHub Container Registry,
   and **deployed on your virtual machine** with Docker Compose, behind
   Traefik.
-- Be accessible from the Internet with a **domain name** and **HTTPS**.
+- Be accessible from the Internet with the **domain name** of your
+  virtual machine and **HTTPS**.
 - Be **slightly more than the course examples**, and slightly different.
   No need to shoot for the moon.
 
@@ -269,8 +270,7 @@ Each criterion is worth:
 - **0.1 point**: partially there, unclear or incomplete.
 - **0.2 point**: complete, correct, and showing a clear understanding.
 
-Final grade: 26 criteria × 0.2 = 5.2 points, + 1, limited to
-**6 maximum**.
+Final grade: 25 criteria × 0.2 = 5 points, + 1 = **6 maximum**.
 
 | Category | Criteria | Points |
 |----------|----------|-------:|
@@ -278,9 +278,9 @@ Final grade: 26 criteria × 0.2 = 5.2 points, + 1, limited to
 | 2. Docker and Docker Compose | 3 to 6 | 0.8 |
 | 3. HTTP and curl | 7 to 12 | 1.2 |
 | 4. Java network concurrency | 13 | 0.2 |
-| 5. Web infrastructures | 14 to 20 | 1.4 |
-| 6. Caching and performance | 21 to 22 | 0.4 |
-| 7. Presentation | 23 to 26 | 0.8 |
+| 5. Web infrastructures | 14 to 19 | 1.2 |
+| 6. Caching and performance | 20 to 21 | 0.4 |
+| 7. Presentation | 22 to 25 | 0.8 |
 
 The good practices of the previous practical works (Git, GitHub,
 README, Maven, Docker) are expected, and missing ones cost points: see
@@ -324,28 +324,27 @@ the [Rules](#rules).
 | # | Criterion | Points |
 |---|-----------|-------:|
 | 14 | The README (or repository) contains instructions, or a link to them, on how to configure the virtual machine. | 0.2 |
-| 15 | The README (or repository) contains instructions, or a link to them, on how to configure the DNS zone to access your web application. | 0.2 |
-| 16 | The README (or repository) contains a list of your DNS records (screenshot or text) for validation purposes. | 0.2 |
-| 17 | The README (or repository) contains instructions on how to deploy, run and access the web applications with Docker Compose. | 0.2 |
-| 18 | At least Traefik and your web application are deployed on the virtual machine. | 0.2 |
-| 19 | The web applications (the Traefik dashboard and your own application) are accessible using a domain name and/or subdomain names. | 0.2 |
-| 20 | The web applications (the Traefik dashboard and your own application) use automatic HTTPS/TLS certificate generation with Let's Encrypt. | 0.2 |
+| 15 | The firewall of the virtual machine allows only the SSH, HTTP and HTTPS ports.[^cannot-access-vm] | 0.2 |
+| 16 | The README (or repository) contains instructions on how to deploy, run and access the web applications with Docker Compose. | 0.2 |
+| 17 | At least Traefik and your web application are deployed on the virtual machine. | 0.2 |
+| 18 | The web applications (the Traefik dashboard and your own application) are accessible using the domain name of your virtual machine. | 0.2 |
+| 19 | The web applications (the Traefik dashboard and your own application) use automatic HTTPS/TLS certificate generation with Let's Encrypt. | 0.2 |
 
 ### Category 6: Caching and performance
 
 | # | Criterion | Points |
 |---|-----------|-------:|
-| 21 | The requests on the relevant endpoints are cached to improve performance until the data changes. | 0.2 |
-| 22 | The caching strategy is explained in the README (or repository). | 0.2 |
+| 20 | The requests on the relevant endpoints are cached to improve performance until the data changes. | 0.2 |
+| 21 | The caching strategy is explained in the README (or repository). | 0.2 |
 
 ### Category 7: Presentation
 
 | # | Criterion | Points |
 |---|-----------|-------:|
-| 23 | The presentation is clear and well prepared. | 0.2 |
-| 24 | The application is presented so the teaching staff can understand what you created, why and how. | 0.2 |
-| 25 | The demo shows the web application deployed on the virtual machine, including an error case. | 0.2 |
-| 26 | Everyone speaks during the presentation. | 0.2 |
+| 22 | The presentation is clear and well prepared. | 0.2 |
+| 23 | The application is presented so the teaching staff can understand what you created, why and how. | 0.2 |
+| 24 | The demo shows the web application deployed on the virtual machine, including an error case. | 0.2 |
+| 25 | Everyone speaks during the presentation. | 0.2 |
 
 ## Rules
 
