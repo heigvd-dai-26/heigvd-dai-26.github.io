@@ -19,7 +19,7 @@ subtitle: "DAI · A web application deployed on a virtual machine"
 ```{.bash code-line-numbers="false"}
 curl -X POST -H "Content-Type: application/json" \
   -d '{"name":"Hot wine","description":"Hot wine with spices","price":3.0}' \
-  https://heigvd-dai-26.ddnsfree.com/drinks
+  https://iict-mv604-dai.iict-heig-vd.ch/drinks
 ```
 
 ```{.json code-line-numbers="false"}
@@ -27,7 +27,7 @@ curl -X POST -H "Content-Type: application/json" \
 ```
 
 ```{.bash code-line-numbers="false"}
-curl "https://heigvd-dai-26.ddnsfree.com/drinks?price=2.0"
+curl "https://iict-mv604-dai.iict-heig-vd.ch/drinks?price=2.0"
 ```
 
 ```{.json code-line-numbers="false"}
@@ -35,7 +35,7 @@ curl "https://heigvd-dai-26.ddnsfree.com/drinks?price=2.0"
 ```
 
 ```{.bash code-line-numbers="false"}
-curl -i -X DELETE https://heigvd-dai-26.ddnsfree.com/drinks/1
+curl -i -X DELETE https://iict-mv604-dai.iict-heig-vd.ch/drinks/1
 ```
 
 ```{.text code-line-numbers="false"}

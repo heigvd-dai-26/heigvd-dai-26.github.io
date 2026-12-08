@@ -50,7 +50,7 @@ packaged and published with Docker, as in
 
 A demo, shown at the kickoff, gives an idea of a finished practical
 work: an API to manage the drinks and the schedules of a hot wine
-stand. It is accessible at <https://heigvd-dai-26.ddnsfree.com>.
+stand. It is accessible at <https://iict-mv604-dai.iict-heig-vd.ch>.
 
 Create a few drinks:
 
@@ -59,19 +59,19 @@ Create a few drinks:
 curl -X POST \
   -H "Content-Type: application/json" \
   -d '{"name":"Hot wine","description":"Hot wine with spices","price":3.0}' \
-  https://heigvd-dai-26.ddnsfree.com/drinks
+  https://iict-mv604-dai.iict-heig-vd.ch/drinks
 
 # Christmas tea
 curl -X POST \
   -H "Content-Type: application/json" \
   -d '{"name":"Christmas tea","description":"Warm tea","price":2.0}' \
-  https://heigvd-dai-26.ddnsfree.com/drinks
+  https://iict-mv604-dai.iict-heig-vd.ch/drinks
 ```
 
 Get the list of drinks:
 
 ```{.bash}
-curl https://heigvd-dai-26.ddnsfree.com/drinks
+curl https://iict-mv604-dai.iict-heig-vd.ch/drinks
 ```
 
 ```{.json}
@@ -81,7 +81,7 @@ curl https://heigvd-dai-26.ddnsfree.com/drinks
 Filter the drinks with a price equal to 2.0 CHF:
 
 ```{.bash}
-curl "https://heigvd-dai-26.ddnsfree.com/drinks?price=2.0"
+curl "https://iict-mv604-dai.iict-heig-vd.ch/drinks?price=2.0"
 ```
 
 ```{.json}
@@ -91,7 +91,7 @@ curl "https://heigvd-dai-26.ddnsfree.com/drinks?price=2.0"
 Get a specific drink:
 
 ```{.bash}
-curl https://heigvd-dai-26.ddnsfree.com/drinks/1
+curl https://iict-mv604-dai.iict-heig-vd.ch/drinks/1
 ```
 
 ```{.json}
@@ -104,7 +104,7 @@ Update a drink:
 curl -X PUT \
   -H "Content-Type: application/json" \
   -d '{"name":"Hot wine","description":"Nice hot wine","price":3.0}' \
-  https://heigvd-dai-26.ddnsfree.com/drinks/1
+  https://iict-mv604-dai.iict-heig-vd.ch/drinks/1
 ```
 
 ```{.json}
@@ -117,7 +117,7 @@ Add another drink with the same name:
 curl -i -X POST \
   -H "Content-Type: application/json" \
   -d '{"name":"Christmas tea","description":"Another tea","price":2.0}' \
-  https://heigvd-dai-26.ddnsfree.com/drinks
+  https://iict-mv604-dai.iict-heig-vd.ch/drinks
 ```
 
 ```{.text}
@@ -134,7 +134,7 @@ It leads to a `409` (Conflict) status code, as the names are unique.
 Delete a drink:
 
 ```{.bash}
-curl -i -X DELETE https://heigvd-dai-26.ddnsfree.com/drinks/1
+curl -i -X DELETE https://iict-mv604-dai.iict-heig-vd.ch/drinks/1
 ```
 
 ```{.text}
@@ -149,7 +149,7 @@ No content, as the server returns a `204` (No Content) status code.
 Get the schedules of the stand:
 
 ```{.bash}
-curl https://heigvd-dai-26.ddnsfree.com/schedules
+curl https://iict-mv604-dai.iict-heig-vd.ch/schedules
 ```
 
 ```{.json}
