@@ -7,6 +7,8 @@ Draft: the subject and the grading criteria may still change slightly
 before the kickoff.
 :::
 
+[Slides for this practical work](../slides/pw3.qmd)
+
 ## Overview
 
 Web applications are accessible from anywhere in the world. You can
