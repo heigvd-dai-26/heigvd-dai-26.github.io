@@ -177,14 +177,15 @@ too small or too large.
 ## Your virtual machine
 
 Each group receives one virtual machine of the school, by email: its
-internal address, its external address, and the password of the user
-`heiguser`. The [SSH & SCP](../chapters/10-ssh-and-scp.qmd#practical-content)
+internal address, its external address, its domain name, and the
+password of the user `heiguser`. The [SSH & SCP](../chapters/10-ssh-and-scp.qmd#practical-content)
 chapter shows how to connect to it and how to prepare it.
 
 - **SSH** (port 22) is reached on the **internal address**, through the
   VPN of the school. The VPN is needed in the school as well.
 - **HTTP** (port 80) and **HTTPS** (port 443) are reached on the
-  **external address**, from anywhere on the Internet.
+  **external address**, from anywhere on the Internet. The domain name
+  of the virtual machine resolves to its external address.
 - After five failed logins in ten minutes, the virtual machine refuses
   the SSH connections from your address for ten minutes
   (`Connection refused`). Wait, then connect again.
