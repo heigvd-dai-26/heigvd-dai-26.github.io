@@ -37,6 +37,8 @@ website:
             text: "10 · SSH & SCP"
           - href: chapters/11-http-and-curl.qmd
             text: "11 · HTTP & curl"
+          - href: chapters/12-web-infrastructures.qmd
+            text: "12 · Web infrastructures"
       - section: "Practical work"
         contents:
           - href: practical-work/pw1.qmd

@@ -1,0 +1,274 @@
+---
+title: "Web infrastructures"
+subtitle: "DAI · Chapter 12"
+---
+
+## Objectives
+
+- Describe the concepts of web infrastructures.
+- Build reliable web infrastructure using HTTP features.
+- Use a reverse proxy to host multiple web applications on the same server.
+- Use load balancing to distribute traffic across multiple servers.
+
+# Prepare and setup your environment
+
+## Prepare and setup your environment
+
+Take 20 minutes to set up your environment using the
+[chapter](../chapters/12-web-infrastructures.qmd):
+
+- Clone the code examples repository on the virtual machine.
+- Validate you have access to the virtual machine from the Internet on ports 80
+  and 443.
+- Test the DNS resolution of the domain name of your virtual machine.
+
+This will allow to run the examples along the theory in this chapter.
+
+# Functional and non-functional requirements
+
+## Functional and non-functional requirements
+
+- Requirements used to **define the scope of a system**.
+- An **abstract representation** of the system that will be implemented.
+- Can help to **define the architecture of the system**.
+- **Functional requirements**: features that a system must have to satisfy the
+  needs of its users. It is the "what" of a system.
+- **Non-functional requirements**: constraints on the system. It is the "how" of
+  a system.
+
+## Functional requirements
+
+Examples of **functional requirements**:
+
+- **User management**: Users must be able to register, login, logout, etc.
+- **Product management**: Users must be able to create, read, update, delete
+  products, etc.
+- **Order management**: Users must be able to create, read, update, delete
+  orders, etc.
+- **Payment management**: Users must be able to pay for their orders, etc.
+
+## Non-functional requirements
+
+Examples of **non-functional requirements**:
+
+::: {style="font-size: 0.9em"}
+- **Response time**: Time between a request and a response (end user).
+- **Throughput**: Number of requests/interval (service provider).
+- **Scalability**: Property of a system to handle a varying amount of work.
+- **Availability**: Percentage of time that the system provides a satisfactory
+  service.
+- **Maintainability**: How easily the system can be managed.
+- **Security**: Confidentiality, authentication, authorization, etc.
+- [...and many, many, MANY more](https://en.wikipedia.org/wiki/Non-functional_requirement).
+:::
+
+# Web infrastructure definition
+
+## Web infrastructure definition
+
+Software and hardware components that are necessary to support:
+
+- the **development**,
+- the **deployment**,
+- and the **management**,
+
+of web applications.
+
+# Forward proxy and reverse proxy
+
+## Forward proxy and reverse proxy
+
+- Proxies are components that **intercept** requests and responses and
+  **filter/forward/change** them to another component.
+- **Forward proxy**: used by a client to access external servers.
+- **Reverse proxy**: used by an external client to access internal servers.
+
+## Forward proxy
+
+:::: {.columns}
+::: {.column width="50%"}
+- Operates between clients and external systems.
+- Can be used to:
+  - Restrict access to external systems.
+  - Regulate traffic.
+  - Mask the identity of the client.
+  - Enforce security policies.
+:::
+::: {.column width="50%"}
+![](../chapters/images/12-web-infrastructures/forward-proxy.svg){.nostretch width="100%" fig-alt="The clients of a LAN reach the servers on the Internet through a forward proxy"}
+:::
+::::
+
+## Reverse proxy
+
+:::: {.columns}
+::: {.column width="50%"}
+- Operates between external systems and internal systems.
+- Can be used to:
+  - Restrict access.
+  - Load balance requests to internal systems.
+  - Cache responses from internal systems.
+:::
+::: {.column width="50%"}
+![](../chapters/images/12-web-infrastructures/reverse-proxy.svg){.nostretch width="100%" fig-alt="The clients on the Internet reach the servers of a LAN through a reverse proxy"}
+:::
+::::
+
+# The `Host` header
+
+## The `Host` header
+
+- Part of the HTTP request.
+- Used to specify the domain name of the server.
+- Can be used to **host multiple websites on the same server** using a reverse
+  proxy.
+- The reverse proxy will **route the request to the correct website** based on
+  the `Host` header.
+
+## HTTP without the `Host` header
+
+![](../chapters/images/12-web-infrastructures/http-without-the-host-header.svg){.nostretch height="520" fig-alt="Without the Host header, each web server has its own IP address"}
+
+## HTTP with the `Host` header
+
+![](../chapters/images/12-web-infrastructures/http-with-the-host-header.svg){.nostretch height="540" fig-alt="With the Host header, a reverse proxy forwards each request to the right web server"}
+
+# Traefik as a reverse proxy
+
+## Traefik as a reverse proxy
+
+- Works well with Docker Compose and Kubernetes.
+- Issue and renew [Let's Encrypt](https://letsencrypt.org/) (HTTPS) certificates
+  automatically.
+- Easy to use with
+  [Docker Compose labels](https://docs.docker.com/reference/compose-file/services/#labels).
+
+## Traefik on your virtual machine
+
+- Your virtual machine has a **single domain name**.
+- Traefik serves its dashboard under the `/traefik` path.
+- All the other paths are for your web applications.
+
+```{.text code-line-numbers="false"}
+https://<domain name>/traefik/dashboard/
+```
+
+- Keep the `letsencrypt` directory of Traefik: it holds your certificates.
+
+## Experiment with Traefik
+
+Take 20 minutes to experiment with Traefik using the
+[chapter](../chapters/12-web-infrastructures.qmd) and the
+[code examples]({{< var examples-url >}}/tree/main/12-web-infrastructures):
+
+- Run the _"Traefik"_ example.
+- Run the _"whoami with host-based routing"_ example.
+- Run the _"whoami with host-based and path-based routing"_ example.
+
+You should have a better understanding of how Traefik works.
+
+# System scalability
+
+## System scalability
+
+- Capacity of a system to handle a varying amount of work.
+- Can be achieved by:
+  - **Vertical scaling** (adding more hardware resources to a server, also known
+    as _scale up_).
+  - **Horizontal scaling** (adding more servers to share the load, also known as
+    _scale out_).
+
+## Vertical scaling
+
+Adding more resources to a server:
+
+- More/better RAM.
+- More/better CPU.
+- More/better storage.
+- etc.
+
+Limited by the hardware: at a certain point, you cannot add more/better
+resources to a server.
+
+## Horizontal scaling
+
+Add more servers to a system and distribute the load between them.
+
+Limited by the software - your software must be able to run on multiple servers:
+
+- Backends/APIs accessing the same database(s).
+- Frontends accessing backends/API.
+
+## When to use scale up or scale out?
+
+- Determined by the **non-functional requirements** of the system.
+- You need metrics to determine when to scale up or scale out to identify
+  bottlenecks.
+- Once the bottleneck is identified (from monitoring), you can decide to scale
+  up or scale out.
+
+## How to monitor a system?
+
+Out of scope for this teaching unit, but here are some tools you can use:
+
+- [Prometheus](https://prometheus.io/).
+- [Grafana](https://grafana.com/).
+- [Sentry](https://sentry.io/).
+- [LibreNMS](https://www.librenms.org/).
+
+# Load balancing
+
+## Load balancing (1/3)
+
+Process of **distributing the load** between multiple servers (scale out).
+
+This can work thanks to the **stateless** nature of HTTP and the `Host` header.
+
+The load balancer must know the **pool of servers** it can forward the requests
+to.
+
+Multiple strategies exist.
+
+## Load balancing (2/3)
+
+1. **Round-robin**: each server in the pool in turn (covered in this teaching
+   unit).
+2. **Least connections**: least number of active connections (out of scope).
+3. **Least response time**: least response time (out of scope).
+4. **Hashing**: based on a hash of the request (out of scope).
+
+## Load balancing (3/3)
+
+An issue with load balancing is **session management**: the load balancer could
+forward requests from the same client to different servers, losing their
+session.
+
+As HTTP is stateless, the load balancer must know how to forward requests from
+the same client to the same server. A solution is **sticky sessions** with the
+help of a cookie.
+
+## Experiment with Traefik
+
+Take 20 minutes to experiment with Traefik using the
+[chapter](../chapters/12-web-infrastructures.qmd) and the
+[code examples]({{< var examples-url >}}/tree/main/12-web-infrastructures):
+
+- Run the _"whoami with sticky sessions"_ example.
+
+You should have a better understanding of how sticky sessions work.
+
+For those who have time, you can check the _"Go further"_ section in the
+chapter.
+
+## Credits
+
+::: {style="font-size: 0.7em"}
+- O. Tischhauser, with the help of
+  [Claude](https://claude.com) (Anthropic).
+- Based on the
+  [HEIG-VD DAI course](https://github.com/heig-vd-dai-course/heig-vd-dai-course)
+  by L. Delafontaine and H. Louis, licensed
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as is
+  this deck, itself based on the original course by O. Liechti and
+  J. Ehrensberger.
+:::
