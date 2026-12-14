@@ -116,6 +116,10 @@ of web applications.
 
 # The `Host` header
 
+## Multiple domains on the same IP address
+
+![](../chapters/images/12-web-infrastructures/http-without-the-host-header.svg){.nostretch height="450" fig-alt="Two domain names resolve to the address of a reverse proxy, which receives two identical requests"}
+
 ## The `Host` header
 
 - Part of the HTTP request.
@@ -125,23 +129,34 @@ of web applications.
 - The reverse proxy will **route the request to the correct website** based on
   the `Host` header.
 
-## HTTP without the `Host` header
-
-![](../chapters/images/12-web-infrastructures/http-without-the-host-header.svg){.nostretch height="520" fig-alt="Without the Host header, each web server has its own IP address"}
-
 ## HTTP with the `Host` header
 
 ![](../chapters/images/12-web-infrastructures/http-with-the-host-header.svg){.nostretch height="540" fig-alt="With the Host header, a reverse proxy forwards each request to the right web server"}
 
 # Traefik as a reverse proxy
 
-## Traefik as a reverse proxy
+## What is Traefik?
 
-- Works well with Docker Compose and Kubernetes.
-- Issue and renew [Let's Encrypt](https://letsencrypt.org/) (HTTPS) certificates
-  automatically.
-- Easy to use with
-  [Docker Compose labels](https://docs.docker.com/reference/compose-file/services/#labels).
+![](../chapters/images/12-web-infrastructures/traefik-on-the-virtual-machine.svg){.nostretch height="210" fig-alt="A client reaches Traefik on the virtual machine through the Internet; Traefik forwards the requests to the containers of two web applications"}
+
+::: {style="font-size: 0.75em"}
+- A reverse proxy: it receives all the HTTP and HTTPS requests that arrive on
+  the virtual machine.
+- It finds out which container must handle each request and forwards it.
+- It issues and renews the [Let's Encrypt](https://letsencrypt.org/) (HTTPS)
+  certificates automatically.
+- It runs as a container, next to the containers of your web applications.
+:::
+
+## How Traefik handles a request
+
+![](../chapters/images/12-web-infrastructures/traefik-architecture-at-a-glance.png){.nostretch height="330" fig-alt="Traefik architecture at a glance: an incoming request goes through the entrypoints, the routers with their rules and middlewares, and the services, which call the matching server"}
+
+::: {style="font-size: 0.75em"}
+- **Entrypoints**: the ports Traefik listens on (`http` on 80, `https` on 443).
+- **Routers**: the rules that match a request (`Host`, `PathPrefix`).
+- **Services**: the containers that receive the request, with load balancing.
+:::
 
 ## Traefik on your virtual machine
 
@@ -194,10 +209,12 @@ resources to a server.
 
 Add more servers to a system and distribute the load between them.
 
-Limited by the software - your software must be able to run on multiple servers:
+Limited by the software: your software must be able to run as several copies at
+the same time:
 
-- Backends/APIs accessing the same database(s).
-- Frontends accessing backends/API.
+- Several copies of the backend/API share the same database(s).
+- Several copies of the frontend call the same backends/APIs.
+- Data kept in the memory of one copy is unknown to the others.
 
 ## When to use scale up or scale out?
 
@@ -247,6 +264,14 @@ As HTTP is stateless, the load balancer must know how to forward requests from
 the same client to the same server. A solution is **sticky sessions** with the
 help of a cookie.
 
+## Round-robin
+
+![](../chapters/images/12-web-infrastructures/round-robin.svg){.nostretch height="520" fig-alt="With round-robin, the load balancer sends four requests to server 1, server 2, server 3 and server 1 again"}
+
+## Sticky sessions
+
+![](../chapters/images/12-web-infrastructures/sticky-sessions.svg){.nostretch height="540" fig-alt="With sticky sessions, the first response sets a cookie that names server 2; the next requests carry the cookie and go to server 2"}
+
 ## Experiment with Traefik
 
 Take 20 minutes to experiment with Traefik using the
@@ -271,4 +296,9 @@ chapter.
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as is
   this deck, itself based on the original course by O. Liechti and
   J. Ehrensberger.
+- "Traefik architecture at a glance" diagram from the
+  [Traefik documentation](https://doc.traefik.io/traefik/), Traefik Labs,
+  [MIT licence](https://github.com/traefik/traefik/blob/master/LICENSE.md);
+  gopher logo by Peka, licensed
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 :::

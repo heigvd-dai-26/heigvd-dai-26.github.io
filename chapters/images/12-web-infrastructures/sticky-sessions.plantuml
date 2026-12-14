@@ -1,0 +1,41 @@
+@startuml sticky-sessions
+
+skinparam maxMessageSize 300
+skinparam noteTextAlignment center
+skinparam sequenceMessageAlign direction
+skinparam wrapWidth 300
+skinparam defaultFontSize 15
+hide footbox
+autonumber
+
+!pragma teoz true
+
+title "Sticky sessions"
+
+actor client
+participant "Load balancer" as lb
+participant "Server 1" as s1
+participant "Server 2" as s2
+participant "Server 3" as s3
+
+client -> lb: GET /
+note over lb, s3
+  First request, without a cookie:
+  the load balancer chooses a server in turn.
+end note
+lb -[#1F5FBF]> s2: GET /
+s2 -[#1F5FBF]> lb: HTTP 200 OK
+lb -[#1F5FBF]> client: HTTP 200 OK\nSet-Cookie: whoami_cookie=55157fc9
+
+... <&clock> Time flows... ...
+
+client -[#1F5FBF]> lb: GET /\nCookie: whoami_cookie=55157fc9
+lb -[#1F5FBF]> s2: GET /
+client -[#1F5FBF]> lb: GET /\nCookie: whoami_cookie=55157fc9
+lb -[#1F5FBF]> s2: GET /
+
+note over lb, s3
+  The cookie names the server:
+  the next requests go to the same server.
+end note
+@enduml

@@ -1,0 +1,23 @@
+@startuml traefik-on-the-virtual-machine
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam defaultFontSize 16
+skinparam wrapWidth 250
+
+title "Traefik on the virtual machine"
+
+actor "Client" as client
+cloud "Internet" as internet
+
+rectangle "Virtual machine" as vm {
+    rectangle "**Traefik**\nports 80 and 443" as traefik
+    rectangle "Container\nweb application 1" as app1
+    rectangle "Container\nweb application 2" as app2
+}
+
+client --> internet
+internet --> traefik : HTTP and HTTPS
+traefik --> app1
+traefik --> app2
+@enduml

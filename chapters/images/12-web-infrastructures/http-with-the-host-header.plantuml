@@ -5,6 +5,8 @@ skinparam maxMessageSize 300
 skinparam noteTextAlignment center
 skinparam sequenceMessageAlign direction
 skinparam wrapWidth 250
+skinparam defaultFontSize 15
+hide footbox
 autonumber
 
 !pragma teoz true
@@ -13,23 +15,23 @@ title "HTTP with the //Host// header"
 
 actor client
 participant "DNS server\n9.9.9.9" as dns
-participant "Reverse proxy\n185.144.38.57" as reverse_proxy
-participant "Web server 1\nwww.example.com" as web_server_1
-participant "Web server 2\nwww.github.com" as web_server_2
+participant "Reverse proxy\n203.0.113.10" as reverse_proxy
+participant "Web server 1\n<color:#C0392B>**red.example**</color>" as web_server_1
+participant "Web server 2\n<color:#1F5FBF>**blue.example**</color>" as web_server_2
 
-client -> dns: IP for www.example.com?
-dns -> client: IP for www.example.com is 185.144.38.57
-client -> reverse_proxy: GET / HTTP/1.1 Host: www.example.com
-reverse_proxy -> web_server_1: GET / HTTP/1.1 Host: www.example.com
-web_server_1 -> reverse_proxy: HTTP 200 OK
-reverse_proxy -> client: HTTP 200 OK
+client -[#C0392B]> dns: IP for red.example?
+dns -[#C0392B]> client: IP for red.example is 203.0.113.10
+client -[#C0392B]> reverse_proxy: GET / HTTP/1.1\nHost: red.example
+reverse_proxy -[#C0392B]> web_server_1: GET / HTTP/1.1\nHost: red.example
+web_server_1 -[#C0392B]> reverse_proxy: HTTP 200 OK
+reverse_proxy -[#C0392B]> client: HTTP 200 OK
 
 ... <&clock> Time flows... ...
 
-client -> dns: IP for www.github.com?
-dns -> client: IP for www.github.com is 185.144.38.57
-client -> reverse_proxy: GET / HTTP/1.1 Host: www.github.com
-reverse_proxy -> web_server_2: GET / HTTP/1.1 Host: www.github.com
-web_server_2 -> reverse_proxy: HTTP 200 OK
-reverse_proxy -> client: HTTP 200 OK
+client -[#1F5FBF]> dns: IP for blue.example?
+dns -[#1F5FBF]> client: IP for blue.example is 203.0.113.10
+client -[#1F5FBF]> reverse_proxy: GET / HTTP/1.1\nHost: blue.example
+reverse_proxy -[#1F5FBF]> web_server_2: GET / HTTP/1.1\nHost: blue.example
+web_server_2 -[#1F5FBF]> reverse_proxy: HTTP 200 OK
+reverse_proxy -[#1F5FBF]> client: HTTP 200 OK
 @enduml

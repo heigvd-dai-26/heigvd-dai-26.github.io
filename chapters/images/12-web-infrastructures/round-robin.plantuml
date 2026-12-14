@@ -1,0 +1,33 @@
+@startuml round-robin
+
+skinparam maxMessageSize 300
+skinparam noteTextAlignment center
+skinparam sequenceMessageAlign direction
+skinparam wrapWidth 300
+skinparam defaultFontSize 15
+hide footbox
+autonumber
+
+!pragma teoz true
+
+title "Round-robin"
+
+actor client
+participant "Load balancer" as lb
+participant "Server 1" as s1
+participant "Server 2" as s2
+participant "Server 3" as s3
+
+client -> lb: GET /
+lb -[#C0392B]> s1: GET /
+client -> lb: GET /
+lb -[#1F5FBF]> s2: GET /
+client -> lb: GET /
+lb -[#2E8B57]> s3: GET /
+client -> lb: GET /
+lb -[#C0392B]> s1: GET /
+
+note over lb, s3
+  Each request goes to the next server of the pool.
+end note
+@enduml

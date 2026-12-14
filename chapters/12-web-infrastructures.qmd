@@ -301,9 +301,10 @@ Using this header, a server can handle multiple domains on the same IP address
 with the help of a reverse proxy.
 
 Before the `Host` header, a server could only handle one domain per IP address.
-The following diagram shows how it worked:
+The following diagram shows why: two domain names resolve to the IP address of
+the same reverse proxy, which receives two identical requests.
 
-![HTTP without the Host header](images/12-web-infrastructures/http-without-the-host-header.svg)
+![Multiple domains on the same IP address](images/12-web-infrastructures/http-without-the-host-header.svg)
 
 The following diagram shows how the `Host` header works:
 
@@ -336,6 +337,34 @@ conjunction with
 [Docker Compose labels](https://docs.docker.com/reference/compose-file/services/#labels).
 
 We will go into more details about Traefik in the next sections.
+
+Traefik handles a request in three steps:
+
+![Traefik architecture at a glance](images/12-web-infrastructures/traefik-architecture-at-a-glance.png)
+
+- **Entrypoints**: the ports Traefik listens on. In the examples, `http` on port
+  80 and `https` on port 443.
+- **Routers**: the rules that match a request, such as `Host` and `PathPrefix`.
+  A router connects the requests that match its rule to a service.
+- **Services**: the containers that receive the request, with load balancing
+  between them.
+
+The routers and the services are configured with Docker Compose labels. A label
+is a key and a value attached to a container. Docker stores the labels; the
+tools that read them give them a meaning.
+
+Traefik reads the labels of the running containers and creates the routers and
+the services from them:
+
+```{.yaml}
+labels:
+  - traefik.enable=true
+  - traefik.http.routers.whoami-with-host-based-routing.entrypoints=https
+  - traefik.http.routers.whoami-with-host-based-routing.rule=Host(`${WHOAMI_FULLY_QUALIFIED_DOMAIN_NAME}`)
+```
+
+When a container with such labels starts, Traefik routes the requests to it,
+with no restart of Traefik.
 
 Run the
 [`02-traefik`]({{< var examples-url >}}/tree/main/12-web-infrastructures/02-traefik)
@@ -560,15 +589,23 @@ strategies:
 
 1. **Round-robin**: the load balancer forwards requests to each server in the
    pool in turn.
-2. **Sticky sessions**: the load balancer forwards requests from the same client
-   to the same server with the help of a cookie.
-3. **Least connections**: the load balancer forwards requests to the server with
+2. **Least connections**: the load balancer forwards requests to the server with
    the least number of active connections.
-4. **Least response time**: the load balancer forwards requests to the server
+3. **Least response time**: the load balancer forwards requests to the server
    with the least response time.
-5. **Hashing**: the load balancer forwards requests to the server based on a
+4. **Hashing**: the load balancer forwards requests to the server based on a
    hash of the request (e.g. the IP address of the client, the URL of the
    request, etc.).
+
+![Round-robin](images/12-web-infrastructures/round-robin.svg)
+
+**Sticky sessions** work on top of the strategy of the load balancer. For the
+first request of a client, the load balancer chooses a server with its strategy
+and adds a cookie to the response. The cookie names the server. The next
+requests of the client carry the cookie, and the load balancer forwards them to
+the same server.
+
+![Sticky sessions](images/12-web-infrastructures/sticky-sessions.svg)
 
 Run the
 [`05-whoami-with-sticky-sessions`]({{< var examples-url >}}/tree/main/12-web-infrastructures/05-whoami-with-sticky-sessions)
@@ -587,11 +624,11 @@ instance.
 In the first example, the load balancer uses the round-robin strategy to
 distribute requests between the three whoami instances.
 
-In the second example, the load balancer uses the sticky-session strategy to
+In the second example, the load balancer uses sticky sessions to
 always forward requests from the same client to the same whoami instance with
 the help of a cookie.
 
-The sticky-session strategy is useful when you want to keep the state of a
+Sticky sessions are useful when you want to keep the state of a
 client on the same server: if a client is making an order on your website, you
 want to keep the state of the order on the same server to avoid issues.
 
@@ -661,3 +698,8 @@ At this point, you should be able to answer the following questions:
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
   itself based on the original course by O. Liechti and
   J. Ehrensberger.
+- "Traefik architecture at a glance" diagram from the
+  [Traefik documentation](https://doc.traefik.io/traefik/), Traefik Labs,
+  [MIT licence](https://github.com/traefik/traefik/blob/master/LICENSE.md);
+  gopher logo by Peka, licensed
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
