@@ -10,20 +10,6 @@ subtitle: "DAI · Chapter 12"
 - Use a reverse proxy to host multiple web applications on the same server.
 - Use load balancing to distribute traffic across multiple servers.
 
-# Prepare and setup your environment
-
-## Prepare and setup your environment
-
-Take 20 minutes to set up your environment using the
-[chapter](../chapters/12-web-infrastructures.qmd):
-
-- Clone the code examples repository on the virtual machine.
-- Validate you have access to the virtual machine from the Internet on ports 80
-  and 443.
-- Test the DNS resolution of the domain name of your virtual machine.
-
-This will allow to run the examples along the theory in this chapter.
-
 # Functional and non-functional requirements
 
 ## Functional and non-functional requirements
@@ -172,15 +158,15 @@ https://<domain name>/traefik/dashboard/
 
 ## Experiment with Traefik
 
-Take 20 minutes to experiment with Traefik using the
-[chapter](../chapters/12-web-infrastructures.qmd) and the
-[code examples]({{< var examples-url >}}/tree/main/12-web-infrastructures):
+The following
+[examples]({{< var examples-url >}}/tree/main/12-web-infrastructures) provide a
+hands-on introduction to Traefik:
 
-- Run the _"Traefik"_ example.
-- Run the _"whoami with host-based routing"_ example.
-- Run the _"whoami with host-based and path-based routing"_ example.
+- _"Traefik"_
+- _"whoami with host-based routing"_
+- _"whoami with host-based and path-based routing"_
 
-You should have a better understanding of how Traefik works.
+These should provide a better understanding of how Traefik works.
 
 # System scalability
 
@@ -274,13 +260,13 @@ help of a cookie.
 
 ## Experiment with Traefik
 
-Take 20 minutes to experiment with Traefik using the
-[chapter](../chapters/12-web-infrastructures.qmd) and the
-[code examples]({{< var examples-url >}}/tree/main/12-web-infrastructures):
+The following
+[example]({{< var examples-url >}}/tree/main/12-web-infrastructures) provides a
+hands-on introduction to sticky sessions:
 
-- Run the _"whoami with sticky sessions"_ example.
+- _"whoami with sticky sessions"_
 
-You should have a better understanding of how sticky sessions work.
+This should provide a better understanding of how sticky sessions work.
 
 For those who have time, you can check the _"Go further"_ section in the
 chapter.
